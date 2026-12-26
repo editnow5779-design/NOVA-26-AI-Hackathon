@@ -1,0 +1,180 @@
+export const STAGES = [
+  { id: 'new_inquiry', label: 'New Inquiry', short: 'New', color: 'bg-slate-100 text-slate-700 border-slate-200', dot: 'bg-slate-400' },
+  { id: 'counselling_call', label: 'Counselling Call', short: 'Counselling', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500' },
+  { id: 'ugc_deb_shortlisted', label: 'UGC-DEB Shortlisted', short: 'Shortlisted', color: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500' },
+  { id: 'portal_applied_deb_id', label: 'Portal Applied / DEB-ID', short: 'DEB-ID Applied', color: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
+  { id: 'enrolled', label: 'Enrolled', short: 'Enrolled', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
+];
+
+export const STAGE_MAP = Object.fromEntries(STAGES.map((s) => [s.id, s]));
+
+export const CHANNELS = [
+  { id: 'call', label: 'Calls', short: 'Call', color: 'text-violet-700 bg-violet-50 border-violet-200' },
+  { id: 'whatsapp', label: 'WhatsApp', short: 'WA', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
+  { id: 'sms', label: 'SMS', short: 'SMS', color: 'text-sky-700 bg-sky-50 border-sky-200' },
+  { id: 'email', label: 'Email', short: 'Email', color: 'text-indigo-700 bg-indigo-50 border-indigo-200' },
+  { id: 'web_chat', label: 'Web Chat', short: 'Chat', color: 'text-cyan-700 bg-cyan-50 border-cyan-200' },
+  { id: 'video', label: 'Video', short: 'Video', color: 'text-fuchsia-700 bg-fuchsia-50 border-fuchsia-200' },
+  { id: 'walk_in', label: 'Walk-in', short: 'Walk-in', color: 'text-amber-700 bg-amber-50 border-amber-200' },
+];
+
+export const CHANNEL_MAP = Object.fromEntries(CHANNELS.map((c) => [c.id, c]));
+
+export const COURSES = [
+  'Online MBA',
+  'Online MCA',
+  'Online M.Com',
+  'Online MA',
+  'Online BBA',
+  'Online BCA',
+  'Online B.Com',
+  'Online BA',
+];
+
+export const SOURCES = ['Meta Ad', 'Website', 'Shiksha', 'Walk-in'];
+
+export const WA_TEMPLATES = [
+  {
+    code: 'WA_UGC_BROCHURE',
+    title: 'UGC-DEB University Brochure',
+    build: (student) =>
+      student.language === 'HI'
+        ? `नमस्ते ${student.full_name.split(' ')[0]} जी! ${student.course_interest} के लिए UGC-DEB मान्यता प्राप्त विश्वविद्यालयों का ब्रोशर, NAAC ग्रेड और प्लेसमेंट विवरण साझा किया जा रहा है।`
+        : `Hi ${student.full_name.split(' ')[0]}! Here is our curated UGC-DEB approved ${student.course_interest} University Brochure comparing NAAC grades, live lecture schedules, and career support.`,
+  },
+  {
+    code: 'WA_DEBID_GUIDE',
+    title: 'DEB-ID Step-by-Step Guide',
+    build: (student) =>
+      student.language === 'HI'
+        ? `नमस्ते ${student.full_name.split(' ')[0]} जी, ${student.course_interest} प्रवेश के लिए अनिवार्य DEB-ID बनाने के 3 आसान चरण: (1) ABC ID बनाएँ (2) UGC-DEB पोर्टल पर लॉगिन करें (3) ईमेल/मोबाइल सत्यापित करें। कोई भी मदद चाहिए तो बताएँ!`
+        : `Hi ${student.full_name.split(' ')[0]}, here is your 3-step DEB-ID guide for ${student.course_interest}: (1) Create DigiLocker ABC ID (2) Log in to UGC-DEB Portal (3) Verify & download DEB-ID. Reply if you'd like a 5-min screen-share!`,
+  },
+  {
+    code: 'WA_FEE_EMI',
+    title: 'Fee & EMI Breakdown',
+    build: (student) =>
+      student.language === 'HI'
+        ? `नमस्ते ${student.full_name.split(' ')[0]} जी, ${student.course_interest} की सेमेस्टर फीस ₹22,000–₹42,000 के बीच है और ₹3,500/माह से नो-कॉस्ट EMI विकल्प उपलब्ध है। क्या मैं आपकी पसंदीदा यूनिवर्सिटी का तुलनात्मक शीट भेजूँ?`
+        : `Hi ${student.full_name.split(' ')[0]}, here is the ${student.course_interest} Fee & EMI breakdown: ₹22,000–₹42,000 per semester with zero-cost EMI starting at ~₹3,500/month. Early-bird scholarship waiver applies this week.`,
+  },
+];
+
+export const SMS_TEMPLATES = [
+  {
+    code: 'SMS_DLT_CALLBACK',
+    dltTemplateId: '1107168923410092',
+    title: 'Callback Confirmation (DLT)',
+    build: (student) =>
+      `Hi ${student.full_name.split(' ')[0]}, your EduCRM counselling callback for ${student.course_interest} is confirmed. Our advisor will call from the official desk line. -EDUCRM`,
+  },
+  {
+    code: 'SMS_DLT_PORTAL',
+    dltTemplateId: '1107168923410118',
+    title: 'DEB-ID Portal Link (DLT)',
+    build: (student) =>
+      `EduCRM: Complete your ${student.course_interest} UGC-DEB & DEB-ID step securely on the official portal. Contact your desk advisor for help. -EDUCRM`,
+  },
+];
+
+export const EMAIL_ATTACHMENTS = [
+  'UGC-DEB_Comparison_2026.pdf',
+  'EMI_ZeroCost_Schedule.pdf',
+  'DEB-ID_Walkthrough_Guide.pdf',
+  'Scholarship_Criteria.pdf',
+];
+
+export const ROLE_META = {
+  counsellor: {
+    id: 'counsellor',
+    label: 'Counsellor',
+    userId: 'usr_c_ananya',
+    userName: 'Ananya Sharma',
+    subtitle: '3-Pane Workspace',
+    badge: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30',
+  },
+  team_lead: {
+    id: 'team_lead',
+    label: 'Team Lead',
+    userId: 'usr_tl_rohan',
+    userName: 'Rohan Malhotra',
+    subtitle: 'Pipeline & Allocation',
+    badge: 'bg-sky-500/20 text-sky-300 border-sky-400/30',
+  },
+  manager_dpo: {
+    id: 'manager_dpo',
+    label: 'Manager / DPO',
+    userId: 'usr_dpo_meera',
+    userName: 'Meera Iyer',
+    subtitle: 'Security Control Tower',
+    badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+  },
+};
+
+export const NETWORK_OPTIONS = [
+  { id: 'office', label: 'Office LAN (10.24.0.15 — Allowed)', ip: '10.24.0.15', allowed: true },
+  { id: 'home', label: 'Home Wi-Fi (49.36.82.11 — Blocked)', ip: '49.36.82.11', allowed: false },
+];
+
+export const DEVICE_OPTIONS = [
+  { id: 'DEV-GGN-01', label: 'Registered Office PC (DEV-GGN-01)', allowed: true },
+  { id: 'DEV-NOI-01', label: 'Noida Branch PC (DEV-NOI-01)', allowed: true },
+  { id: 'DEV-PERSONAL-99', label: 'Unregistered Personal Laptop', allowed: false },
+];
+
+/**
+ * Exact Cost-per-Counsellor Model (₹ / seat / month)
+ * Calibrated to EXACTLY ₹160 / counsellor / month at 50 seats:
+ *   44 (VPS/DB) + 0 (Cloudflare Zero Trust) + 30 (Meta WA) + 60 (Asterisk SIP)
+ *   + 11 (SES/SMS) + 12 (Self-hosted Jitsi) + 3 (Cold Audit Storage) = ₹160
+ */
+export function calculateSeatEconomics(seats) {
+  const s = Math.max(10, Number(seats || 50));
+  const scale = 50 / s;
+
+  const vps = Math.round(44 * Math.pow(scale, 0.55));
+  const zeroTrust = s <= 50 ? 0 : Math.round(((s - 50) / s) * 28); // Free tier up to 50 seats
+  const whatsapp = s <= 50 ? 30 : Math.max(24, Math.round(30 * Math.pow(scale, 0.08)));
+  const sipVoice = Math.max(44, Math.round(60 * Math.pow(scale, 0.14)));
+  const sesSms = s >= 100 ? 10 : 11;
+  const jitsi = Math.max(6, Math.round(12 * Math.pow(scale, 0.45)));
+  const coldAudit = Math.max(2, Math.round(3 * Math.pow(scale, 0.3)));
+
+  // Lock exact prompt figures at 50 seats
+  const items =
+    s === 50
+      ? [
+          { key: 'vps', label: 'VPS & PostgreSQL DB', tech: 'DigitalOcean BLR1 / AWS Lightsail Mumbai (India Residency)', cost: 44, color: '#4F46E5' },
+          { key: 'zt', label: 'Zero Trust Network Gate', tech: 'Cloudflare Zero Trust Free Tier (≤50 seats)', cost: 0, color: '#059669' },
+          { key: 'wa', label: 'WhatsApp Cloud API', tech: 'Direct Meta API (no BSP)', cost: 30, color: '#10B981' },
+          { key: 'sip', label: 'Voice Telephony (SIP)', tech: 'Asterisk + Indian SIP', cost: 60, color: '#6366F1' },
+          { key: 'ses', label: 'Email & DLT SMS', tech: 'AWS SES + Direct DLT', cost: 11, color: '#0EA5E9' },
+          { key: 'jitsi', label: 'Video Counselling Rooms', tech: 'Self-hosted Jitsi Meet', cost: 12, color: '#8B5CF6' },
+          { key: 'audit', label: 'Cold Audit Storage', tech: 'R2 / S3 Object Lock', cost: 3, color: '#64748B' },
+        ]
+      : [
+          { key: 'vps', label: 'VPS & PostgreSQL DB', tech: 'DigitalOcean BLR1 / AWS Lightsail Mumbai (India Residency)', cost: vps, color: '#4F46E5' },
+          {
+            key: 'zt',
+            label: 'Zero Trust Network Gate',
+            tech: s <= 50 ? 'Cloudflare Zero Trust Free Tier (≤50 seats)' : 'Self-Hosted WireGuard + NetBird (Mumbai Relay)',
+            cost: zeroTrust,
+            color: '#059669',
+          },
+          { key: 'wa', label: 'WhatsApp Cloud API', tech: 'Direct Meta API (no BSP)', cost: whatsapp, color: '#10B981' },
+          { key: 'sip', label: 'Voice Telephony (SIP)', tech: 'Asterisk + Indian SIP', cost: sipVoice, color: '#6366F1' },
+          { key: 'ses', label: 'Email & DLT SMS', tech: 'AWS SES + Direct DLT', cost: sesSms, color: '#0EA5E9' },
+          { key: 'jitsi', label: 'Video Counselling Rooms', tech: 'Self-hosted Jitsi Meet', cost: jitsi, color: '#8B5CF6' },
+          { key: 'audit', label: 'Cold Audit Storage', tech: 'R2 / S3 Object Lock', cost: coldAudit, color: '#64748B' },
+        ];
+
+  const perSeat = items.reduce((acc, i) => acc + i.cost, 0);
+  const commercialSaas = 2500;
+  const monthlyEdu = perSeat * s;
+  const monthlySaas = commercialSaas * s;
+  const monthlySavings = monthlySaas - monthlyEdu;
+  const annualSavings = monthlySavings * 12;
+  const savingsPct = Math.round(((commercialSaas - perSeat) / commercialSaas) * 1000) / 10;
+
+  return { seats: s, items, perSeat, commercialSaas, monthlyEdu, monthlySaas, monthlySavings, annualSavings, savingsPct };
+}

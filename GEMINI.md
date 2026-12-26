@@ -1,0 +1,11 @@
+# EduCRM — NOVA '26 AI Hackathon Rules
+
+## Non-Negotiable Architecture Invariants
+1. **Zero Raw PII to Browser:** Student phone numbers and emails MUST be encrypted at rest (`AES-256-GCM`) in SQLite. API endpoints MUST NEVER return raw phone numbers or emails in any JSON response—only masked values (`+91 ••••••4321`, `a•••@gmail.com`) and an opaque `contact_token` (`tok_stu_...`).
+2. **Hard Office & Device Gate:** Every `/api/*` student or gateway route MUST pass server-side middleware checking: (a) allowed office IP CIDR, (b) registered active office device ID, and (c) valid role header. Blocked requests return HTTP 403 and log a security event.
+3. **Zero Data Exfiltration:** No CSV/Excel/JSON bulk export endpoint may exist for Counsellors or Team Leads. Any export attempt returns HTTP 403 and logs a `BLOCKED_EXPORT` alert. List queries MUST enforce a hard server-side cap of `limit <= 25`.
+4. **Tamper-Evident Audit Logging:** Every student profile view, channel dispatch, failed access attempt, and blocked export MUST append a row to `audit_logs` containing a SHA-256 `entry_hash` chained to the previous row's hash.
+5. **Single Omnichannel Gateway:** All 7 channels (`call`, `whatsapp`, `sms`, `email`, `web_chat`, `video`, `walk_in`) MUST pass through `/api/gateway/outbound` or `/api/gateway/inbound`, decrypting contact details strictly inside server memory and writing normalized records to one `channel_events` table.
+6. **DPDP Minor Guard:** Applicants under age 18 MUST be flagged as minors requiring Verifiable Parental Consent before outreach or university portal application.
+7. **Windows-Safe Zero-Config Setup:** Check the local Node.js version before picking the SQLite driver (use `better-sqlite3` only if native compilation succeeds cleanly on Windows; otherwise use `sql.js` with file persistence so `npm install && npm run seed && npm run dev` works reliably without C++ build errors).
+8. **Custom UI Only:** Build a clean, modern, high-trust enterprise SaaS interface from scratch using React, Vite, Tailwind CSS, and Lucide icons. No pre-made templates, no dead buttons, no placeholder Lorem Ipsum.

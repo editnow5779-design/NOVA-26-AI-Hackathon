@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #F8FAFC;
+    color: #0F172A;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Anti-copy deterrence on masked PII fields */
+.pii-protected {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* Subtle custom scrollbars for 3-pane workspace */
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.65);
+}
+
+/* Anti-print redaction for DPDP compliance */
+@media print {
+  #root,
+  .dpdp-print-hide {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+  body::before {
+    content: "ACCESS RESTRICTED — Printing student records is disabled under EduCRM DPDP Zero Data Leakage Policy. This attempt has been audit-logged.";
+    display: block;
+    padding: 48px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #B91C1C;
+    border: 2px solid #DC2626;
+    margin: 32px;
+    text-align: center;
+  }
+}

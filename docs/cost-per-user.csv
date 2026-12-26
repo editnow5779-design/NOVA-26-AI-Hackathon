@@ -1,0 +1,16 @@
+category,component,technology,seats_25_inr,seats_50_inr,seats_100_inr,seats_250_inr,notes
+Fixed Platform,VPS & PostgreSQL DB,DigitalOcean BLR1 / AWS Lightsail Mumbai (India Residency),64,44,30,18,India data residency for DPDP alignment
+Fixed Platform,Zero Trust Network Gate,Cloudflare Zero Trust Free Tier (<=50) / Self-Hosted WireGuard + NetBird (>50),0,0,14,22,Switches to Mumbai WireGuard + NetBird relay above 50 seats
+Fixed Platform,Video Counselling Rooms,Self-Hosted Jitsi Meet (WebRTC India Relay),16,12,9,6,Encrypted rooms with parent-invite support
+Fixed Platform,Cold Audit Storage,Cloudflare R2 / S3 Object Lock (WORM),4,3,2,2,>=1 year immutable retention per DPDP Rule 6(1)
+Subtotal,Fixed Platform Cost per Seat,,84,59,55,48,Amortized shared infrastructure
+Usage-Based Comm,WhatsApp Cloud API,Direct Meta Cloud API (Oct 2026 India INR Rate Card),30,30,28,26,Rs 0 platform fee; 1000 free service replies/mo; Rs 0.115 utility/service; 72h free CTWA
+Usage-Based Comm,Voice Telephony (SIP),Self-Hosted Asterisk PBX + Indian SIP Trunk,66,60,54,48,Masked office click-to-call bridge
+Usage-Based Comm,Email & DLT SMS,AWS SES (ap-south-1) + Direct DLT SMS Gateway,11,11,10,10,Transactional brochures & callback confirmations
+Subtotal,Usage-Based Comm Cost per Seat,,107,101,92,84,Direct API/carrier cost with zero BSP markup
+Total,EduCRM Cost per Counsellor per Month,Open-Source + Direct-API Stack,191,160,147,132,Zero proprietary per-seat license tax
+Benchmark,Commercial EdTech SaaS CRM,LeadSquared / Meritto / Zoho + Add-ons,2500,2500,2500,2500,Conservative commercial market baseline
+Savings,EduCRM Monthly Total (All Seats),,4775,8000,14700,33000,Total monthly bill for all active seats
+Savings,Commercial SaaS Monthly Total (All Seats),,62500,125000,250000,625000,Total monthly SaaS bill
+Savings,Monthly Savings (INR),,57725,117000,235300,592000,commercialMonthly - educrmMonthly
+Savings,Annual Savings (INR),,692700,1404000,2823600,7104000,(commercialMonthly - educrmMonthly) * 12

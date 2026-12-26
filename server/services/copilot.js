@@ -1,0 +1,82 @@
+/**
+ * Context-aware AI Counsellor Co-Pilot (Human-in-the-Loop).
+ * Generates editable reply drafts tailored to Indian online higher education (UGC-DEB, DEB-ID, EMI),
+ * student's course, language (EN/HI), pipeline stage, and minor guard status.
+ */
+export function generateCopilotDraft({ student, channel = 'whatsapp', recentEvents = [] }) {
+  const firstName = String(student.full_name || 'there').split(' ')[0];
+  const course = student.course_interest || 'Online MBA';
+  const lang = student.language === 'HI' ? 'HI' : 'EN';
+  const stage = student.stage || 'new_inquiry';
+  const isMinorPending = Number(student.is_minor) === 1 && student.parental_consent_status !== 'verified';
+  const lastStudentMsg = recentEvents.find((e) => e.direction === 'inbound')?.body || '';
+
+  if (isMinorPending) {
+    return {
+      draft:
+        lang === 'HI'
+          ? `नोट (DPDP Minor Guard): ${firstName} की उम्र ${student.age} वर्ष है। किसी भी आउटरीच से पहले कृपया माता-पिता/अभिभावक की सत्यापित सहमति (Verifiable Parental Consent) दर्ज करें।`
+          : `Note (DPDP Minor Guard): ${firstName} is ${student.age} years old. Please capture Verifiable Parental Consent with a parent/guardian before dispatching outbound communication.`,
+      subject: channel === 'email' ? `Parental Consent Required — ${course} Application` : null,
+      tone: 'DPDP Compliance Notice',
+      minorBlocked: true,
+    };
+  }
+
+  let subject = null;
+  let draft = '';
+
+  if (lang === 'HI') {
+    const hiByStage = {
+      new_inquiry: `नमस्ते ${firstName} जी! EduCRM एडमिशन डेस्क से मैं आपकी ${course} पूछताछ के लिए संपर्क कर रहा/रही हूँ। सभी विश्वविद्यालय UGC-DEB से मान्यता प्राप्त हैं और आसान नो-कॉस्ट EMI विकल्प उपलब्ध हैं। क्या आज शाम 10 मिनट की काउंसलिंग कॉल के लिए समय सही रहेगा?`,
+      counselling_call: `धन्यवाद ${firstName} जी! जैसा कि हमारी बातचीत में तय हुआ, मैं आपको ${course} के लिए टॉप 3 UGC-DEB मान्यता प्राप्त विश्वविद्यालयों का ब्रोशर और फीस/EMI विवरण भेज रहा/रही हूँ। कोई सवाल हो तो बेझिझक यहीं रिप्लाई करें।`,
+      ugc_deb_shortlisted: `नमस्ते ${firstName} जी, आपकी शॉर्टलिस्ट की गई ${course} यूनिवर्सिटी का नया बैच जल्द शुरू हो रहा है। अगला कदम है आधिकारिक UGC-DEB पोर्टल पर DEB-ID बनाना (सिर्फ 5 मिनट लगते हैं)। क्या मैं आपको स्टेप-बाय-स्टेप गाइड या वीडियो कॉल लिंक भेजूँ?`,
+      portal_applied_deb_id: `बहुत बढ़िया ${firstName} जी! आपका ${course} आवेदन प्रगति पर है। कृपया अपना DEB-ID नंबर और मार्कशीट स्कैन अपलोड करें ताकि हम सीट कन्फर्मेशन और स्कॉलरशिप रिव्यू पूरा कर सकें।`,
+      enrolled: `बधाई हो ${firstName} जी! ${course} में आपका एडमिशन कन्फर्म हो गया है। LMS लॉगिन और ओरिएंटेशन शेड्यूल आपके ईमेल पर साझा कर दिया जाएगा। शुभकामनाएँ!`,
+    };
+    draft = hiByStage[stage] || hiByStage.new_inquiry;
+    if (lastStudentMsg && /fee|emi|cost|फीस/i.test(lastStudentMsg)) {
+      draft = `नमस्ते ${firstName} जी! ${course} की सेमेस्टर फीस लगभग ₹22,000–₹42,000 के बीच है (विश्वविद्यालय के अनुसार) और ₹3,500/माह से आसान EMI उपलब्ध है। क्या मैं आपके लिए पूरा तुलनात्मक ब्रोशर भेज दूँ?`;
+    }
+    if (channel === 'email') {
+      subject = `${course} — UGC-DEB मार्गदर्शन एवं फीस विवरण (${firstName})`;
+    } else if (channel === 'sms') {
+      draft = `Namaste ${firstName}, EduCRM se aapki ${course} counselling ke liye callback request confirm hai. UGC-DEB details jaldi share hongi. -EDUCRM`;
+    }
+  } else {
+    const enByStage = {
+      new_inquiry: `Hi ${firstName}, thank you for your interest in ${course}! Our counsellors help you compare UGC-DEB approved universities with flexible EMI plans and weekend live classes. Would you prefer a quick 10-minute counselling call today or the brochure on WhatsApp?`,
+      counselling_call: `Great speaking with you, ${firstName}! As discussed, I'm sharing the UGC-DEB approved ${course} brochure along with semester-wise fees and zero-cost EMI options. Let me know which university fits your schedule so we can proceed to DEB-ID creation.`,
+      ugc_deb_shortlisted: `Hi ${firstName}, your shortlisted ${course} university intake is closing soon. The next step is generating your mandatory DEB-ID on the UGC-DEB portal (takes ~5 minutes with your ABC ID). Shall I share the step-by-step guide or set up a quick Jitsi screen-share?`,
+      portal_applied_deb_id: `Hi ${firstName}, quick reminder to complete your ${course} document upload (10th/12th/Graduation marksheet + ABC/DEB-ID confirmation) so our admission team can lock your scholarship waiver and batch seat.`,
+      enrolled: `Congratulations ${firstName}! Welcome to your ${course} batch. Your LMS onboarding invite and orientation schedule will arrive shortly — reach out here anytime if you need help.`,
+    };
+    draft = enByStage[stage] || enByStage.new_inquiry;
+    if (lastStudentMsg && /fee|emi|cost|price|scholarship/i.test(lastStudentMsg)) {
+      draft = `Hi ${firstName}, great question! UGC-DEB approved ${course} programs typically range from ₹22,000–₹42,000/semester with zero-cost EMI starting at ~₹3,500/month. I can share the side-by-side comparison sheet and scholarship eligibility right away — would you like that here?`;
+    } else if (lastStudentMsg && /deb|ugc|valid|government|degree/i.test(lastStudentMsg)) {
+      draft = `Hi ${firstName}, yes! Every university we shortlist is 100% UGC-DEB entitled (equivalent to on-campus degrees for jobs and higher studies). We also guide you step-by-step through mandatory ABC ID and DEB-ID verification on the official portal.`;
+    }
+    if (channel === 'email') {
+      subject = `Your ${course} Roadmap — UGC-DEB Universities, Fees & DEB-ID Guide`;
+    } else if (channel === 'sms') {
+      draft = `Hi ${firstName}, EduCRM counselling confirmation for ${course}. Reply/join our portal link for UGC-DEB brochure & EMI sheet. -EDUCRM`;
+    } else if (channel === 'video') {
+      draft = `Hi ${firstName}, let's walk through your ${course} university comparison and DEB-ID portal steps live on a 15-min secure Jitsi video session. Feel free to invite a parent/guardian too!`;
+    }
+  }
+
+  return {
+    draft,
+    subject,
+    tone: lang === 'HI' ? 'Warm Consultative (Hindi)' : 'Warm Consultative (English)',
+    minorBlocked: false,
+    basedOn: {
+      course,
+      stage,
+      language: lang,
+      channel,
+      usedLastInbound: Boolean(lastStudentMsg),
+    },
+  };
+}

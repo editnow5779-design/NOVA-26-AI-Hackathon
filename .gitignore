@@ -1,0 +1,10 @@
+# Keep hackathon prompt PDF local only
+EduCRM - Hackathon Case.pdf
+
+# Standard project ignores
+node_modules/
+.env
+*.db
+*.sqlite
+dist/
+project-review.txt
