@@ -1,47 +1,37 @@
-# EduCRM — Zero-Data-Leakage Admission CRM
+# EduCRM — Admission Counselling Platform
 
-**NOVA '26 AI Hackathon Submission — TAWG Creatology (IIM Bangalore)**  
-A DPDP-compliant, omnichannel admission counselling CRM purpose-built for Indian online higher-education admissions (**Online MBA, MCA, M.Com, MA, BBA, BCA, B.Com, BA**).
+A DPDP-compliant, omnichannel admission counselling CRM engineered for **TAWG Creatology** and Indian online higher-education admissions (**Online MBA, MCA, M.Com, MA, BBA, BCA, B.Com, BA**). Built around **DPDP Act 2023** safeguards, **UGC-DEB** verification checklists, and **DEB-ID** enrollment tracking.
 
-India enrolled **4.5 crore** higher-education students in 2023–24 (AISHE), and every admission starts with a counsellor. Yet conventional EdTech CRMs leak student mobile numbers onto personal phones, permit bulk CSV exports, allow home Wi-Fi logins, and scatter conversations across fragmented dialers and WhatsApp Web tabs. With **DPDP Act, 2023** enforcement arriving on **13 May 2027** (penalties up to **₹250 crore**), **EduCRM closes every leak by architecture — at ₹160/counsellor/month**.
+Conventional EdTech CRMs expose raw student phone numbers to personal devices, allow bulk spreadsheet exports, permit logins from untrusted networks, and scatter conversations across disconnected dialers and messaging tools. **EduCRM enforces zero data leakage at the architecture layer** while unifying every student touchpoint in one workspace for **₹160/counsellor/month**.
 
 ---
 
-## Live Demo
+## Live Production Deployment
 
-- **Production URL:** [https://nova-26-dakshkorat.vercel.app](https://nova-26-dakshkorat.vercel.app)
+- **App URL:** [https://nova-26-dakshkorat.vercel.app](https://nova-26-dakshkorat.vercel.app)
 
-### Demo Staff Credentials
+### Test Accounts
 
-| Role | Email | Password | Workspace Access |
+| Role | Email | Password | Access Scope |
 | --- | --- | --- | --- |
-| **Counsellor** | `ananya@educrm.in` | `EduCRM@2026` | Own assigned queue & 7-channel desk only |
+| **Counsellor** | `ananya@educrm.in` | `EduCRM@2026` | Own assigned queue & 7-channel counselling desk |
 | **Team Lead** | `rohan@educrm.in` | `EduCRM@2026` | 5-stage Kanban, SLA alerts & auto-allocation rules |
-| **Manager / DPO** | `meera@educrm.in` | `EduCRM@2026` | Device registry, SHA-256 audit chain & ₹160/seat calculator |
+| **Manager / DPO** | `meera@educrm.in` | `EduCRM@2026` | Device registry, SHA-256 audit chain & cost calculator |
+
+> Hosted on Vercel (Vite SPA + Express serverless API with auto-seeded ephemeral SQLite). Each cold start initializes 20 synthetic leads, 4 registered office devices, and a valid hash-chained audit trail.
 
 ---
 
-## Quick Start (3 Commands — Windows, macOS & Linux)
+## Core Capabilities
 
-Uses **`sql.js`** (pure WASM SQLite with serialized atomic file persistence and a 100% PostgreSQL-ready schema) so setup requires **zero C++ build tools** on Windows.
-
-```bash
-npm install
-npm run seed
-npm run dev
-```
-
-- **Frontend (Vite + React + Tailwind):** http://localhost:5173
-- **Backend API (Express + SSE + Crypto Vault):** http://localhost:4000
-- **Automated Security & Invariant Verification Suite:**
-
-```bash
-npm run verify
-```
+- **Security & DPDP Compliance:** AES-256-GCM PII encryption at rest, HMAC-SHA256 blind-index deduplication, zero raw PII in browser payloads (masked strings + opaque `tok_stu_...` tokens), ephemeral RAM buffer wiping, Office LAN CIDR + registered Device Registry gate (`HTTP 403`), DPDP Section 9 under-18 minor outreach guard, hard-blocked bulk exports (`403 BLOCKED_EXPORT`), print redaction (`BLOCKED_PRINT`), dynamic diagonal watermarking, and SHA-256 hash-chained audit logs.
+- **Unified 7-Channel Gateway:** Call (SIP desk bridge), WhatsApp, DLT SMS, Email, Web Chat, Jitsi Video Rooms, and Walk-in check-ins routed through a single server-side gateway into one chronological timeline with real-time updates (SSE with serverless fallback) and an EN/HI AI follow-up co-pilot.
+- **Role-Based Workspaces & UI:** Dedicated staff sign-in enforcing strict Counsellor, Team Lead (5-stage Kanban, SLA alerts, auto-allocation rules), and Manager/DPO (device/CIDR registry, tamper-evident audit verification, cost calculator) workspaces, plus Light / Dark / System themes and a `Ctrl+K` Command Palette.
+- **Unit Economics:** Open-source + direct-API India-hosted stack operating at **₹160/counsellor/month** at 50 seats — **93.6% cheaper** than ₹2,500+/seat commercial CRMs (**₹14,04,000/year saved**).
 
 ---
 
-## Architecture Diagram
+## System Architecture
 
 ```mermaid
 flowchart LR
@@ -88,15 +78,23 @@ flowchart LR
 
 ---
 
-## 100-Point Hackathon Rubric Checklist
+## Local Setup (Quick Start)
 
-| Judging Criterion | Weight | How EduCRM Satisfies It | Live Demo Proof |
-| --- | :---: | --- | --- |
-| **Data Security** | **30** | AES-256-GCM at rest + HMAC-SHA256 blind-index dedup; zero raw PII in browser JSON (masked strings + `tok_stu_...`); ephemeral RAM `wipeBuffer`; hard office IP CIDR + registered active device gate; strict counsellor row-level RBAC (`403 LEAD_OWNERSHIP_DENIED`); hard `limit <= 25` query cap; `BLOCKED_EXPORT` trap (even for DPO); `Ctrl+P` `#root` redaction + `BLOCKED_PRINT` logging; dynamic diagonal watermark; DPDP Sec 9 under-18 minor lock; tamper-evident SHA-256 hash-chained audit logs with live integrity check. | DevTools Network check → Toggle Home Wi-Fi / Personal Laptop (`403`) → Click **Export Leads** (`403`) → Press `Ctrl+P` → Select minor `Diya Sengupta` → Manager **Demo: Simulate DB Tamper** (`100% → 50%`) → **Restore Valid Chain** → **Verify Chain Integrity**. |
-| **One CRM for Every Channel** | **25** | Single gateway (`POST /api/gateway/outbound` & `/inbound`) uniting all **7 channels** — **Call** (SIP office bridge), **WhatsApp** (brochure/DEB-ID/EMI templates), **SMS** (DLT templates), **Email** (brochure attachments), **Web Chat**, **Video** (clickable Jitsi room modal w/ parent invite), and **Walk-in** (front-desk check-in modal) — in one chronological timeline with real-time **SSE** delivery. | Open `Aarav Kulkarni` → inspect all 7 channels → launch SIP Click-to-Call → open Jitsi modal → push inbound WhatsApp from **Student Simulator** & watch instant SSE delivery. |
-| **UI Quality** | **15** | Custom enterprise SaaS built from scratch in React, Vite, Tailwind CSS, Lucide React & Recharts: slate sidebar (`#0F172A`), neutral canvas (`#F8FAFC`), royal indigo accent (`#4F46E5`), emerald trust badges, amber minor/SLA warnings, crimson security alerts, crisp Inter typography, zero dead buttons. | Switch cleanly across Counsellor, Team Lead, and Manager / DPO Control Tower views. |
-| **Ease of Use** | **15** | Zero-friction 3-pane Counsellor workspace (no tab juggling), auto-resetting channel filter on lead switch, **AI Counsellor Co-Pilot** (*Suggest Follow-up* in EN/HI, human-in-the-loop), instant Role Switcher, drag-and-drop 5-stage Kanban, live-testable Auto-Allocation rules, and interactive **Student Simulator** drawer. | Click **Suggest Follow-up** on English/Hindi leads → drag cards across Team Lead Kanban → run Auto-Allocation Dry-Run Tester. |
-| **Cost per User** | **15** | Open-source + direct-API India-resident stack delivers **₹160 / counsellor / month** at 50 seats (**₹59 fixed + ₹101 metered comm**) — **93.6% cheaper** than ₹2,500+/seat commercial EdTech CRMs (**₹14,04,000/year saved** at 50 seats). | Open Manager / DPO → scroll to **Interactive Cost-per-Counsellor Calculator** and adjust seat slider (10–500 seats). |
+Uses **`sql.js`** (pure WASM SQLite with file persistence and a PostgreSQL-ready schema), requiring zero C++ build tools on Windows, macOS, or Linux.
+
+```bash
+npm install
+npm run seed
+npm run dev
+```
+
+- **Frontend (Vite + React + Tailwind):** http://localhost:5173
+- **Backend API (Express + SSE + Crypto Vault):** http://localhost:4000
+- **Security & Invariant Verification Suite:**
+
+```bash
+npm run verify
+```
 
 ---
 
@@ -111,11 +109,11 @@ Every run verifies:
 - DPDP Minor Guard blocking unverified under-18 outbound calls/messages (`403 MINOR_CONSENT_REQUIRED`).
 - HMAC-SHA256 blind-index deduplication & in-memory `Buffer` wipe verification.
 - SHA-256 tamper simulation (`valid: false`, compliance score drops `100% → 50%`) and clean restore (`valid: true`).
+- Staff login enforcement (`403` unauthorized device/IP, `401` invalid password, `200` valid session, `200` logout audit entry).
 
 ---
 
-## Submission Deliverables
-- **Architecture & Code:** `server/` (Express + `sql.js` + crypto + SSE) & `client/` (React + Vite + Tailwind + Recharts)
-- **One-Page DPDP Security Note:** [docs/SECURITY_NOTE.md](docs/SECURITY_NOTE.md)
-- **Cost-per-Counsellor Sheet:** [docs/COST_PER_USER.md](docs/COST_PER_USER.md) & [docs/cost-per-user.csv](docs/cost-per-user.csv)
-- **3-Minute Live Demo Script:** [docs/DEMO_SCRIPT_3MIN.md](docs/DEMO_SCRIPT_3MIN.md)
+## Documentation
+
+- **DPDP Security Architecture Note:** [docs/SECURITY_NOTE.md](docs/SECURITY_NOTE.md)
+- **Cost-per-Counsellor Breakdown:** [docs/COST_PER_USER.md](docs/COST_PER_USER.md) & [docs/cost-per-user.csv](docs/cost-per-user.csv)
