@@ -217,7 +217,33 @@ async function runTests() {
   const restoredVerify = await res.json();
   assert(restoredVerify.valid === true, `GET /api/audit/verify confirms restored chain (valid=true across ${restoredVerify.totalEntries} entries)`);
 
-  console.log('\n🎉 All EduCRM security invariants, RBAC, tamper detection & omnichannel checks PASSED!\n');
+  // 16. Staff Authentication (Office IP + Device Gate + HMAC session token)
+  res = await fetch(`${BASE}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-simulated-ip': '49.36.82.11', 'x-device-id': 'DEV-GGN-01' },
+    body: JSON.stringify({ email: 'ananya@educrm.in', password: 'EduCRM@2026' }),
+  });
+  assert(res.status === 403, 'POST /api/auth/login blocks Home Wi-Fi IP with HTTP 403');
+
+  res = await fetch(`${BASE}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-simulated-ip': '10.24.0.15', 'x-device-id': 'DEV-GGN-01' },
+    body: JSON.stringify({ email: 'ananya@educrm.in', password: 'WrongPassword!' }),
+  });
+  assert(res.status === 401, 'POST /api/auth/login rejects wrong password with HTTP 401');
+
+  res = await fetch(`${BASE}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-simulated-ip': '10.24.0.15', 'x-device-id': 'DEV-GGN-01' },
+    body: JSON.stringify({ email: 'ananya@educrm.in', password: 'EduCRM@2026' }),
+  });
+  const loginData = await res.json();
+  assert(res.status === 200 && Boolean(loginData.token) && loginData.user?.role === 'counsellor', 'POST /api/auth/login succeeds and returns HMAC session token');
+
+  res = await fetch(`${BASE}/api/auth/logout`, { method: 'POST', headers: OFFICE_HEADERS });
+  assert(res.status === 200, 'POST /api/auth/logout logs session exit cleanly');
+
+  console.log('\n🎉 All EduCRM security invariants, RBAC, auth, tamper detection & omnichannel checks PASSED!\n');
 }
 
 runTests().catch((err) => {

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { CONFIG } from '../config.js';
 import { evaluateAccess } from '../security/accessGate.js';
 import { appendAuditLog } from '../security/audit.js';
 import { addSseClient } from '../services/events.js';
@@ -7,9 +8,7 @@ const router = Router();
 
 /**
  * Authenticated Server-Sent Events stream (`GET /api/events/stream`).
- * Because browser EventSource cannot attach custom HTTP headers, this route validates
- * office IP, device ID, role, and user ID from query params (or headers if provided)
- * through the exact same `evaluateAccess` policy gate.
+ * Gracefully degrades on serverless platforms (Vercel) where long-lived sockets are bounded.
  */
 router.get('/stream', async (req, res) => {
   const syntheticReq = {
@@ -48,41 +47,52 @@ router.get('/stream', async (req, res) => {
     return;
   }
 
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache, no-transform');
-  res.setHeader('Connection', 'keep-alive');
-  res.setHeader('X-Accel-Buffering', 'no');
-  if (typeof res.flushHeaders === 'function') {
-    res.flushHeaders();
-  }
+  try {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') {
+      res.flushHeaders();
+    }
 
-  const remove = addSseClient({ res, auth: verdict });
-
-  // Send initial connected handshake
-  res.write(
-    `event: connected\ndata: ${JSON.stringify({
+    const handshake = {
       ok: true,
+      mode: CONFIG.IS_VERCEL ? 'serverless-short' : 'persistent',
       userId: verdict.userId,
       role: verdict.role,
       deviceId: verdict.deviceId,
       timestamp: new Date().toISOString(),
-    })}\n\n`
-  );
+    };
 
-  // Keep-alive heartbeat every 25s
-  const heartbeat = setInterval(() => {
-    try {
-      res.write(`: ping ${Date.now()}\n\n`);
-    } catch {
+    res.write(`event: connected\ndata: ${JSON.stringify(handshake)}\n\n`);
+
+    // On Vercel serverless, send a clean handshake and end gracefully so functions never time out.
+    if (CONFIG.IS_VERCEL) {
+      res.end();
+      return;
+    }
+
+    const remove = addSseClient({ res, auth: verdict });
+
+    const heartbeat = setInterval(() => {
+      try {
+        res.write(`: ping ${Date.now()}\n\n`);
+      } catch {
+        clearInterval(heartbeat);
+        remove();
+      }
+    }, 25000);
+
+    req.on('close', () => {
       clearInterval(heartbeat);
       remove();
+    });
+  } catch {
+    if (!res.headersSent) {
+      res.status(204).end();
     }
-  }, 25000);
-
-  req.on('close', () => {
-    clearInterval(heartbeat);
-    remove();
-  });
+  }
 });
 
 export default router;

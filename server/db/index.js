@@ -1,7 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import initSqlJs from 'sql.js';
 import { CONFIG } from '../config.js';
+
+const require = createRequire(import.meta.url);
 
 let SQL = null;
 let dbInstance = null;
@@ -11,9 +14,25 @@ function sanitizeParams(params = []) {
   return params.map((v) => (v === undefined ? null : v));
 }
 
+function loadWasmBinary() {
+  const candidates = [];
+  try {
+    candidates.push(require.resolve('sql.js/dist/sql-wasm.wasm'));
+  } catch {}
+  candidates.push(path.join(process.cwd(), 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm'));
+
+  for (const candidate of candidates) {
+    if (candidate && fs.existsSync(candidate)) {
+      return fs.readFileSync(candidate);
+    }
+  }
+  return null;
+}
+
 export async function initDb({ reset = false, reload = false } = {}) {
   if (!SQL) {
-    SQL = await initSqlJs();
+    const wasmBinary = loadWasmBinary();
+    SQL = wasmBinary ? await initSqlJs({ wasmBinary }) : await initSqlJs();
   }
 
   const dbDir = path.dirname(CONFIG.DB_PATH);

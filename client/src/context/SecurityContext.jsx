@@ -3,31 +3,77 @@ import { apiRequest, configureApi } from '../lib/api.js';
 import { ROLE_META } from '../lib/constants.js';
 
 const SecurityContext = createContext(null);
+const SESSION_KEY = 'educrm_session';
+
+function loadInitialSession() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.token && parsed?.user?.role) return parsed;
+  } catch {}
+  return null;
+}
+
+export const ALLOWED_VIEWS_BY_ROLE = {
+  counsellor: ['counsellor'],
+  team_lead: ['team_lead', 'counsellor'],
+  manager_dpo: ['manager_dpo', 'team_lead', 'counsellor'],
+};
 
 export function SecurityProvider({ children }) {
-  const [role, setRoleState] = useState('counsellor');
+  const initialSession = loadInitialSession();
+  const [session, setSession] = useState(initialSession);
+  const authRole = session?.user?.role || 'counsellor';
+  const [activeView, setActiveViewState] = useState(initialSession?.user?.role || 'counsellor');
   const [simulatedIp, setSimulatedIpState] = useState('10.24.0.15');
   const [deviceId, setDeviceIdState] = useState('DEV-GGN-01');
   const [lockout, setLockout] = useState(null);
+  const [exportBlockedModal, setExportBlockedModal] = useState(null);
   const [toasts, setToasts] = useState([]);
-  const [simulatorBarOpen, setSimulatorBarOpen] = useState(true);
+  const [simulatorBarOpen, setSimulatorBarOpen] = useState(false);
   const [studentDrawerOpen, setStudentDrawerOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [pendingStudentId, setPendingStudentId] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [watermarkTime, setWatermarkTime] = useState(() =>
     new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   );
 
-  const activeUser = ROLE_META[role] || ROLE_META.counsellor;
+  const isAuthenticated = Boolean(session?.token);
+  const role = authRole;
+  const activeUser = session?.user
+    ? {
+        id: session.user.role,
+        userId: session.user.id,
+        userName: session.user.name,
+        label: ROLE_META[session.user.role]?.label || session.user.role,
+      }
+    : ROLE_META.counsellor;
 
-  const stateRef = useRef({ simulatedIp, deviceId, role, userId: activeUser.userId });
-  stateRef.current = { simulatedIp, deviceId, role, userId: activeUser.userId };
+  const allowedViews = ALLOWED_VIEWS_BY_ROLE[authRole] || ['counsellor'];
 
-  const pushToast = useCallback(({ type = 'info', title, message, duration = 4500 }) => {
-    const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, type, title, message }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, duration);
+  const stateRef = useRef({ simulatedIp, deviceId, role: authRole, userId: activeUser.userId, token: session?.token, activeView });
+  stateRef.current = {
+    simulatedIp,
+    deviceId,
+    role: authRole,
+    userId: activeUser.userId,
+    token: session?.token,
+    activeView,
+  };
+
+  // Deduplicated toast bus so identical alerts never stack 3x
+  const pushToast = useCallback(({ type = 'info', title, message, duration = 4000 }) => {
+    setToasts((prev) => {
+      const duplicate = prev.some((t) => t.title === title && t.message === message);
+      if (duplicate) return prev;
+      const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      setTimeout(() => {
+        setToasts((curr) => curr.filter((t) => t.id !== id));
+      }, duration);
+      return [...prev.slice(-2), { id, type, title, message }];
+    });
   }, []);
 
   const dismissToast = useCallback((id) => {
@@ -40,19 +86,26 @@ export function SecurityProvider({ children }) {
 
   useEffect(() => {
     configureApi({
-      getHeaders: () => ({
-        'x-simulated-ip': stateRef.current.simulatedIp,
-        'x-device-id': stateRef.current.deviceId,
-        'x-user-role': stateRef.current.role,
-        'x-user-id': stateRef.current.userId,
-      }),
+      getHeaders: () => {
+        const headers = {
+          'x-simulated-ip': stateRef.current.simulatedIp,
+          'x-device-id': stateRef.current.deviceId,
+          'x-user-role': stateRef.current.role,
+          'x-user-id': stateRef.current.userId,
+        };
+        if (stateRef.current.token) {
+          headers.Authorization = `Bearer ${stateRef.current.token}`;
+        }
+        return headers;
+      },
       onLockout: (payload) => {
-        setLockout(payload);
+        if (stateRef.current.token) {
+          setLockout(payload);
+        }
       },
     });
   }, []);
 
-  // Update live watermark clock every 15s
   useEffect(() => {
     const timer = setInterval(() => {
       setWatermarkTime(
@@ -62,14 +115,15 @@ export function SecurityProvider({ children }) {
     return () => clearInterval(timer);
   }, []);
 
-  // Log Ctrl+P / print attempts via backend DLP endpoint + red warning toast
+  // Log Ctrl+P print attempts (only when authenticated)
   useEffect(() => {
+    if (!isAuthenticated) return;
     const handleBeforePrint = () => {
       pushToast({
         type: 'danger',
         title: 'BLOCKED — Printing Disabled (DPDP)',
-        message: 'Student data is redacted from print output. This print attempt has been audit-logged.',
-        duration: 6000,
+        message: 'Student data redacted from print output. Incident audit-logged.',
+        duration: 5500,
       });
       apiRequest('/api/security/print-attempt', {
         method: 'POST',
@@ -82,48 +136,125 @@ export function SecurityProvider({ children }) {
 
     window.addEventListener('beforeprint', handleBeforePrint);
     return () => window.removeEventListener('beforeprint', handleBeforePrint);
-  }, [pushToast, triggerRefresh]);
+  }, [isAuthenticated, pushToast, triggerRefresh]);
 
-  // Verify access gate whenever IP / device / role changes
-  const verifyGate = useCallback(async (nextIp, nextDevice, nextRole) => {
-    const meta = ROLE_META[nextRole] || ROLE_META.counsellor;
-    try {
-      await apiRequest('/api/students?limit=1', {
-        headers: {
-          'x-simulated-ip': nextIp,
-          'x-device-id': nextDevice,
-          'x-user-role': nextRole,
-          'x-user-id': meta.userId,
-        },
-      });
-      setLockout(null);
-      triggerRefresh();
-    } catch (err) {
-      if (err.status === 403 && err.data?.code) {
-        setLockout(err.data);
+  // Global Ctrl+K / Cmd+K Command Palette (only when authenticated)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((open) => !open);
       }
-    }
-  }, [triggerRefresh]);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAuthenticated]);
 
-  const setRole = useCallback(
-    (nextRole) => {
-      setRoleState(nextRole);
-      const meta = ROLE_META[nextRole];
-      pushToast({
-        type: 'info',
-        title: `Switched to ${meta.label}`,
-        message: `Acting as ${meta.userName} (${meta.subtitle})`,
-        duration: 2800,
-      });
-      verifyGate(stateRef.current.simulatedIp, stateRef.current.deviceId, nextRole);
+  const verifyGate = useCallback(
+    async (nextIp, nextDevice, nextRole) => {
+      if (!stateRef.current.token) return;
+      const meta = ROLE_META[nextRole] || ROLE_META.counsellor;
+      try {
+        await apiRequest('/api/students?limit=1', {
+          headers: {
+            'x-simulated-ip': nextIp,
+            'x-device-id': nextDevice,
+            'x-user-role': nextRole,
+            'x-user-id': meta.userId,
+          },
+        });
+        setLockout(null);
+        triggerRefresh();
+      } catch (err) {
+        if (err.status === 403 && err.data?.code) {
+          setLockout(err.data);
+        }
+      }
     },
-    [pushToast, verifyGate]
+    [triggerRefresh]
   );
+
+  const login = useCallback(
+    async (email, password) => {
+      const res = await apiRequest('/api/auth/login', {
+        method: 'POST',
+        skipAuth: true,
+        suppressLockout: true,
+        headers: {
+          'x-simulated-ip': stateRef.current.simulatedIp,
+          'x-device-id': stateRef.current.deviceId,
+        },
+        body: { email, password },
+      });
+      const nextSession = { token: res.token, user: res.user, expiresAt: res.expiresAt };
+      setSession(nextSession);
+      setActiveViewState(res.user.role);
+      setLockout(null);
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+      } catch {}
+      pushToast({
+        type: 'success',
+        title: `Welcome, ${res.user.name}`,
+        message: `Signed in as ${ROLE_META[res.user.role]?.label} on ${stateRef.current.deviceId}`,
+        duration: 3000,
+      });
+      triggerRefresh();
+      return res;
+    },
+    [pushToast, triggerRefresh]
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await apiRequest('/api/auth/logout', { method: 'POST', suppressLockout: true });
+    } catch {}
+    setSession(null);
+    setLockout(null);
+    setExportBlockedModal(null);
+    setCommandPaletteOpen(false);
+    setStudentDrawerOpen(false);
+    setSimulatorBarOpen(false);
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {}
+  }, []);
+
+  const setActiveView = useCallback(
+    (nextView) => {
+      const allowed = ALLOWED_VIEWS_BY_ROLE[stateRef.current.role] || ['counsellor'];
+      if (!allowed.includes(nextView)) {
+        pushToast({
+          type: 'warning',
+          title: 'Restricted by RBAC',
+          message: `Your role (${ROLE_META[stateRef.current.role]?.label}) cannot open this view.`,
+        });
+        return;
+      }
+      setActiveViewState(nextView);
+    },
+    [pushToast]
+  );
+
+  // Backwards-compatible alias that ONLY navigates within allowed views (never escalates role!)
+  const setRole = setActiveView;
 
   const setSimulatedIp = useCallback(
     (nextIp) => {
       setSimulatedIpState(nextIp);
       verifyGate(nextIp, stateRef.current.deviceId, stateRef.current.role);
+    },
+    [verifyGate]
+  );
+
+  const restoreAccess = useCallback(
+    (nextIp, nextDevice) => {
+      setSimulatedIpState(nextIp);
+      setDeviceIdState(nextDevice);
+      stateRef.current.simulatedIp = nextIp;
+      stateRef.current.deviceId = nextDevice;
+      verifyGate(nextIp, nextDevice, stateRef.current.role);
     },
     [verifyGate]
   );
@@ -141,31 +272,46 @@ export function SecurityProvider({ children }) {
       await apiRequest('/api/students/export?format=csv', { suppressLockout: false });
     } catch (err) {
       if (err.code === 'BLOCKED_EXPORT') {
-        pushToast({
-          type: 'danger',
-          title: 'HTTP 403 — Export Blocked!',
-          message: 'Zero Data Exfiltration Policy triggered. Incident logged in Manager / DPO Audit Trail.',
-          duration: 6000,
+        setExportBlockedModal({
+          message: err.data?.message || err.message,
+          ip: stateRef.current.simulatedIp,
+          deviceId: stateRef.current.deviceId,
+          code: err.code,
         });
         triggerRefresh();
       } else {
-        pushToast({ type: 'danger', title: 'Export Denied', message: err.message });
+        pushToast({ type: 'danger', title: 'Export denied', message: err.message });
       }
     }
   }, [pushToast, triggerRefresh]);
 
+  const jumpToStudent = useCallback((studentId) => {
+    setPendingStudentId(studentId);
+    setActiveViewState('counsellor');
+  }, []);
+
   return (
     <SecurityContext.Provider
       value={{
+        session,
+        isAuthenticated,
+        login,
+        logout,
         role,
+        activeView,
+        setActiveView,
+        allowedViews,
         activeUser,
         setRole,
         simulatedIp,
         setSimulatedIp,
         deviceId,
         setDeviceId,
+        restoreAccess,
         lockout,
         setLockout,
+        exportBlockedModal,
+        setExportBlockedModal,
         verifyGate,
         toasts,
         pushToast,
@@ -174,6 +320,11 @@ export function SecurityProvider({ children }) {
         setSimulatorBarOpen,
         studentDrawerOpen,
         setStudentDrawerOpen,
+        commandPaletteOpen,
+        setCommandPaletteOpen,
+        pendingStudentId,
+        setPendingStudentId,
+        jumpToStudent,
         refreshTick,
         triggerRefresh,
         watermarkTime,

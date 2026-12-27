@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { apiRequest } from '../../lib/api.js';
 import { useSecurity } from '../../context/SecurityContext.jsx';
 import { SecurityWatermark } from '../layout/SecurityWatermark.jsx';
@@ -7,19 +7,31 @@ import { TimelinePane } from './TimelinePane.jsx';
 import { OmnichannelComposer } from './OmnichannelComposer.jsx';
 import { StudentProfilePane } from './StudentProfilePane.jsx';
 import { ParentalConsentModal } from '../shared/ParentalConsentModal.jsx';
+import { getSlaMeta } from '../../lib/formatters.js';
 
 export function CounsellorWorkspace() {
-  const { refreshTick, lockout, role, activeUser, simulatedIp, deviceId, pushToast } = useSecurity();
+  const {
+    refreshTick,
+    lockout,
+    role,
+    activeUser,
+    simulatedIp,
+    deviceId,
+    pushToast,
+    pendingStudentId,
+    setPendingStudentId,
+  } = useSecurity();
+
   const [students, setStudents] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [activeStudent, setActiveStudent] = useState(null);
   const [timeline, setTimeline] = useState([]);
   const [search, setSearch] = useState('');
+  const [quickFilter, setQuickFilter] = useState('all'); // all | overdue | unread | minor
   const [channelFilter, setChannelFilter] = useState('all');
   const [loadingList, setLoadingList] = useState(true);
   const [consentModalOpen, setConsentModalOpen] = useState(false);
 
-  // Refs avoid unnecessary queue refetches when clicking between students
   const selectedIdRef = useRef(null);
   selectedIdRef.current = selectedId;
   const channelFilterRef = useRef('all');
@@ -60,63 +72,106 @@ export function CounsellorWorkspace() {
     [channelFilter, lockout]
   );
 
-  useEffect(() => {
-    loadQueue();
-  }, [search, refreshTick, loadQueue]);
+  useEffect(() => { loadQueue(); }, [search, refreshTick, loadQueue]);
+  useEffect(() => { if (selectedId) loadDetail(selectedId); }, [selectedId, channelFilter, loadDetail]);
 
   useEffect(() => {
-    if (selectedId) {
-      loadDetail(selectedId);
+    if (pendingStudentId) {
+      setChannelFilter('all');
+      setQuickFilter('all');
+      setSelectedId(pendingStudentId);
+      setPendingStudentId(null);
     }
-  }, [selectedId, channelFilter, loadDetail]);
+  }, [pendingStudentId, setPendingStudentId]);
 
-  // Authenticated Real-Time SSE stream replacing 3s polling
+  // Authenticated Real-Time SSE stream with graceful serverless fallback (zero console spam)
   useEffect(() => {
     if (lockout) return;
-    const qs = new URLSearchParams({
-      ip: simulatedIp,
-      deviceId,
-      role,
-      userId: activeUser.userId,
-    });
-    const es = new EventSource(`/api/events/stream?${qs.toString()}`);
+    let es = null;
+    let fallbackTimer = null;
+    let closed = false;
 
-    es.addEventListener('channel_event', (msg) => {
-      try {
-        const data = JSON.parse(msg.data);
-        const evt = data?.event;
-        if (!evt) return;
-        if (data.studentId === selectedIdRef.current) {
-          const cf = channelFilterRef.current;
-          if (cf === 'all' || cf === evt.channel) {
-            setTimeline((prev) => (prev.some((e) => e.id === evt.id) ? prev : [...prev, evt]));
-          }
+    const startFallbackRefresh = () => {
+      if (fallbackTimer || closed) return;
+      fallbackTimer = setInterval(() => {
+        loadQueue();
+        if (selectedIdRef.current) {
+          loadDetail(selectedIdRef.current);
         }
-        loadQueue();
-      } catch {
-        // ignore malformed event
-      }
-    });
+      }, 15000);
+    };
 
-    es.addEventListener('lead_created', (msg) => {
-      try {
-        const data = JSON.parse(msg.data);
-        pushToast({
-          type: data.is_minor ? 'warning' : 'info',
-          title: 'New Lead Assigned Live',
-          message: `${data.full_name} (${data.course_interest})${data.is_minor ? ' — Minor Consent Req.' : ''}`,
-          duration: 4000,
-        });
-        loadQueue();
-      } catch {
-        // ignore
-      }
-    });
+    try {
+      const qs = new URLSearchParams({ ip: simulatedIp, deviceId, role, userId: activeUser.userId });
+      es = new EventSource(`/api/events/stream?${qs.toString()}`);
+
+      es.addEventListener('connected', (msg) => {
+        try {
+          const data = JSON.parse(msg.data);
+          // Serverless deployments close SSE after handshake; rely cleanly on action refresh + gentle fallback
+          if (data?.mode === 'serverless-short') {
+            es.close();
+            startFallbackRefresh();
+          }
+        } catch {}
+      });
+
+      es.addEventListener('channel_event', (msg) => {
+        try {
+          const data = JSON.parse(msg.data);
+          const evt = data?.event;
+          if (!evt) return;
+          if (data.studentId === selectedIdRef.current) {
+            const cf = channelFilterRef.current;
+            if (cf === 'all' || cf === evt.channel) {
+              setTimeline((prev) => (prev.some((e) => e.id === evt.id) ? prev : [...prev, evt]));
+            }
+          }
+          loadQueue();
+        } catch {}
+      });
+
+      es.addEventListener('lead_created', (msg) => {
+        try {
+          const data = JSON.parse(msg.data);
+          pushToast({ type: data.is_minor ? 'warning' : 'info', title: 'New lead assigned', message: `${data.full_name} (${data.course_interest})`, duration: 3600 });
+          loadQueue();
+        } catch {}
+      });
+
+      es.onerror = () => {
+        if (es) {
+          es.close();
+          es = null;
+        }
+        startFallbackRefresh();
+      };
+    } catch {
+      startFallbackRefresh();
+    }
 
     return () => {
-      es.close();
+      closed = true;
+      if (es) es.close();
+      if (fallbackTimer) clearInterval(fallbackTimer);
     };
-  }, [lockout, simulatedIp, deviceId, role, activeUser.userId, loadQueue, pushToast]);
+  }, [lockout, simulatedIp, deviceId, role, activeUser.userId, loadQueue, loadDetail, pushToast]);
+
+  // Live KPI Micro-Bar stats
+  const counts = useMemo(() => {
+    const active = students.filter((s) => s.stage !== 'enrolled').length;
+    const overdue = students.filter((s) => getSlaMeta(s.sla_due_at, s.stage).breached).length;
+    const unread = students.filter((s) => Number(s.unread_count) > 0).length;
+    const minors = students.filter((s) => s.is_minor && s.parental_consent_status !== 'verified').length;
+    return { active, overdue, unread, minors };
+  }, [students]);
+
+  const filteredStudents = useMemo(() => {
+    if (quickFilter === 'overdue') return students.filter((s) => getSlaMeta(s.sla_due_at, s.stage).breached);
+    if (quickFilter === 'unread') return students.filter((s) => Number(s.unread_count) > 0);
+    if (quickFilter === 'minor') return students.filter((s) => s.is_minor && s.parental_consent_status !== 'verified');
+    return students;
+  }, [students, quickFilter]);
 
   const handleSelectStudent = useCallback(
     (id) => {
@@ -140,40 +195,78 @@ export function CounsellorWorkspace() {
     setStudents((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
   };
 
+  const microStats = [
+    { id: 'all', label: role === 'counsellor' ? 'My Active Leads' : 'Team Active Leads', value: counts.active, dot: 'bg-indigo-500' },
+    { id: 'overdue', label: 'SLA Overdue', value: counts.overdue, dot: 'bg-red-500' },
+    { id: 'unread', label: 'Unread Inbound', value: counts.unread, dot: 'bg-emerald-500' },
+    { id: 'minor', label: 'DPDP Minor Locks', value: counts.minors, dot: 'bg-amber-500' },
+  ];
+
   return (
-    <div className="relative flex flex-1 min-h-0 overflow-hidden bg-[#F8FAFC]">
+    <div className="relative flex flex-1 flex-col min-h-0 overflow-hidden bg-[#F1F5F9] dark:bg-[#0B0F19]">
       <SecurityWatermark />
 
-      <LeadQueuePane
-        students={students}
-        selectedId={selectedId}
-        onSelect={handleSelectStudent}
-        search={search}
-        onSearchChange={setSearch}
-        role={role}
-        loading={loadingList}
-      />
+      {/* Sleek Clickable KPI Micro-Bar */}
+      <div className="z-20 flex items-center gap-2 overflow-x-auto scroll-thin border-b border-slate-200/90 bg-slate-50/90 px-4 py-2 dark:border-slate-800 dark:bg-[#0E1422]">
+        {microStats.map((stat) => {
+          const active = quickFilter === stat.id;
+          return (
+            <button
+              key={stat.id}
+              type="button"
+              onClick={() => setQuickFilter(active && stat.id !== 'all' ? 'all' : stat.id)}
+              className={`shrink-0 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] transition ${
+                active
+                  ? 'border-indigo-300 bg-white font-semibold text-slate-900 shadow-hairline dark:border-indigo-500/60 dark:bg-[#182132] dark:text-white'
+                  : 'border-transparent bg-transparent text-slate-600 hover:bg-white/80 hover:border-slate-200 dark:text-slate-400 dark:hover:bg-[#182132]/60 dark:hover:border-slate-800'
+              }`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${stat.dot}`} />
+              <span>{stat.label}</span>
+              <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                {stat.value}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-      <main className="flex flex-1 flex-col min-w-0 min-h-0">
-        <TimelinePane
+      {/* 3-Pane Workspace */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <LeadQueuePane
+          students={filteredStudents}
+          totalLoaded={students.length}
+          selectedId={selectedId}
+          onSelect={handleSelectStudent}
+          search={search}
+          onSearchChange={setSearch}
+          role={role}
+          loading={loadingList}
+          quickFilter={quickFilter}
+          onClearFilter={() => setQuickFilter('all')}
+        />
+
+        <main className="flex flex-1 flex-col min-w-0 min-h-0">
+          <TimelinePane
+            student={activeStudent}
+            timeline={timeline}
+            channelFilter={channelFilter}
+            onChannelFilterChange={setChannelFilter}
+            onOpenConsentModal={() => setConsentModalOpen(true)}
+          />
+          <OmnichannelComposer
+            student={activeStudent}
+            onEventCreated={handleEventCreated}
+            onOpenConsentModal={() => setConsentModalOpen(true)}
+          />
+        </main>
+
+        <StudentProfilePane
           student={activeStudent}
-          timeline={timeline}
-          channelFilter={channelFilter}
-          onChannelFilterChange={setChannelFilter}
+          onStudentUpdated={handleStudentUpdated}
           onOpenConsentModal={() => setConsentModalOpen(true)}
         />
-        <OmnichannelComposer
-          student={activeStudent}
-          onEventCreated={handleEventCreated}
-          onOpenConsentModal={() => setConsentModalOpen(true)}
-        />
-      </main>
-
-      <StudentProfilePane
-        student={activeStudent}
-        onStudentUpdated={handleStudentUpdated}
-        onOpenConsentModal={() => setConsentModalOpen(true)}
-      />
+      </div>
 
       {consentModalOpen && activeStudent && (
         <ParentalConsentModal

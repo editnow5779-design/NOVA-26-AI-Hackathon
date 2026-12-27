@@ -8,28 +8,28 @@ export function ToastContainer() {
   if (!toasts.length) return null;
 
   const styles = {
-    success: { box: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-50', icon: CheckCircle2, iconCls: 'text-emerald-400' },
-    warning: { box: 'bg-amber-950/95 border-amber-500/40 text-amber-50', icon: AlertTriangle, iconCls: 'text-amber-400' },
-    danger: { box: 'bg-red-950/95 border-red-500/50 text-red-50', icon: ShieldAlert, iconCls: 'text-red-400' },
-    info: { box: 'bg-slate-900/95 border-slate-700 text-slate-50', icon: Info, iconCls: 'text-indigo-400' },
+    success: { icon: CheckCircle2, iconCls: 'text-emerald-600 dark:text-emerald-400', bar: 'border-l-emerald-500' },
+    warning: { icon: AlertTriangle, iconCls: 'text-amber-600 dark:text-amber-400', bar: 'border-l-amber-500' },
+    danger: { icon: ShieldAlert, iconCls: 'text-red-600 dark:text-red-400', bar: 'border-l-red-500' },
+    info: { icon: Info, iconCls: 'text-indigo-600 dark:text-indigo-400', bar: 'border-l-indigo-500' },
   };
 
   return (
-    <div className="dpdp-print-hide fixed bottom-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2">
+    <div className="dpdp-print-hide fixed bottom-20 right-5 z-[60] flex w-full max-w-sm flex-col gap-2 pointer-events-none">
       {toasts.map((t) => {
         const st = styles[t.type] || styles.info;
         const Icon = st.icon;
         return (
           <div
             key={t.id}
-            className={`flex items-start gap-2.5 rounded-xl border p-3.5 shadow-elevated backdrop-blur-sm ${st.box}`}
+            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border border-l-[3px] border-slate-200 bg-white p-3 shadow-popover dark:border-slate-700 dark:bg-[#1E293B] ${st.bar}`}
           >
-            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${st.iconCls}`} />
+            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${st.iconCls}`} strokeWidth={1.75} />
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold">{t.title}</div>
-              {t.message && <div className="mt-0.5 text-[11px] opacity-90 leading-snug">{t.message}</div>}
+              <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">{t.title}</div>
+              {t.message && <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 leading-snug">{t.message}</div>}
             </div>
-            <button onClick={() => dismissToast(t.id)} className="opacity-70 hover:opacity-100">
+            <button onClick={() => dismissToast(t.id)} className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
               <X className="h-3.5 w-3.5" />
             </button>
           </div>

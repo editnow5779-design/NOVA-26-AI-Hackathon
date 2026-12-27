@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldAlert, Clock, ArrowRight, ArrowLeft, GripVertical } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Lock } from 'lucide-react';
 import { STAGES } from '../../lib/constants.js';
 import { getSlaMeta } from '../../lib/formatters.js';
 
@@ -15,10 +15,7 @@ export function PipelineKanban({ columns, onMoveStage }) {
         return (
           <div
             key={stage.id}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOverStage(stage.id);
-            }}
+            onDragOver={(e) => { e.preventDefault(); setDragOverStage(stage.id); }}
             onDragLeave={() => setDragOverStage(null)}
             onDrop={(e) => {
               e.preventDefault();
@@ -27,26 +24,24 @@ export function PipelineKanban({ columns, onMoveStage }) {
               if (id) onMoveStage(id, stage.id);
               setDraggingId(null);
             }}
-            className={`flex min-h-[340px] flex-col rounded-xl border p-2.5 transition ${
+            className={`flex min-h-[340px] flex-col rounded-xl p-2.5 transition ${
               isOver
-                ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-200'
-                : 'border-slate-200 bg-slate-100/70'
+                ? 'bg-indigo-50/70 ring-2 ring-indigo-500/40 dark:bg-indigo-950/30'
+                : 'border border-slate-200/80 bg-slate-200/45 dark:border-slate-800 dark:bg-[#111827]'
             }`}
           >
-            <div className="mb-2.5 flex items-center justify-between px-1">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className={`h-2 w-2 shrink-0 rounded-full ${stage.dot}`} />
-                <span className="truncate text-xs font-bold text-slate-800">{stage.short}</span>
+            <div className="mb-2.5 flex items-center justify-between px-1.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${stage.dot}`} />
+                <span className="truncate text-[12px] font-semibold text-slate-800 dark:text-slate-200">{stage.short}</span>
               </div>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow-sm tabular-nums">
-                {cards.length}
-              </span>
+              <span className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">{cards.length}</span>
             </div>
 
             <div className="flex-1 space-y-2">
               {cards.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-slate-300 py-8 text-center text-[11px] text-slate-400">
-                  Drop lead here
+                <div className="rounded-lg border border-dashed border-slate-300 py-8 text-center text-[11px] text-slate-400 dark:border-slate-700">
+                  Drop here
                 </div>
               ) : (
                 cards.map((stu) => {
@@ -56,63 +51,29 @@ export function PipelineKanban({ columns, onMoveStage }) {
                     <div
                       key={stu.id}
                       draggable
-                      onDragStart={(e) => {
-                        setDraggingId(stu.id);
-                        e.dataTransfer.setData('text/plain', stu.id);
-                      }}
-                      className="group cursor-grab active:cursor-grabbing rounded-xl border border-slate-200 bg-white p-3 shadow-card hover:border-indigo-300 transition space-y-2"
+                      onDragStart={(e) => { setDraggingId(stu.id); e.dataTransfer.setData('text/plain', stu.id); }}
+                      className="group cursor-grab active:cursor-grabbing rounded-lg border border-slate-200/90 bg-white p-3 shadow-hairline transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-300 dark:border-slate-700/80 dark:bg-[#182132] dark:hover:border-indigo-500/60 space-y-2"
                     >
-                      <div className="flex items-start justify-between gap-1">
+                      <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1">
-                            <GripVertical className="h-3 w-3 shrink-0 text-slate-300 group-hover:text-slate-500" />
-                            <span className="truncate text-xs font-bold text-slate-900">{stu.full_name}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-[12px] font-semibold text-slate-900 dark:text-slate-100">{stu.full_name}</span>
+                            {isMinorPending && <Lock className="h-3 w-3 shrink-0 text-amber-500" title="Minor consent pending" />}
                           </div>
-                          <div className="pl-4 text-[10px] text-slate-500 truncate">
-                            {stu.course_interest} • {stu.language}
-                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{stu.course_interest} • {stu.language}</div>
                         </div>
-                        <span className={`shrink-0 inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[9px] font-semibold tabular-nums ${sla.cls}`}>
-                          <Clock className="h-2.5 w-2.5" />
-                          {sla.label}
-                        </span>
+                        <span title={sla.label} className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${sla.breached ? 'bg-red-500' : sla.urgent ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-1 pl-4">
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-600">
-                          {stu.assigned_counsellor_name?.split(' ')[0] || 'Unassigned'}
-                        </span>
-                        <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] font-medium text-indigo-700">
-                          {stu.source}
-                        </span>
-                        {isMinorPending && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
-                            <ShieldAlert className="h-2.5 w-2.5" /> Minor
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Accessible Click-to-Move Controls */}
-                      <div className="flex items-center justify-between pt-1 border-t border-slate-100 pl-4">
-                        <button
-                          disabled={stageIdx === 0}
-                          onClick={() => onMoveStage(stu.id, STAGES[stageIdx - 1].id)}
-                          title="Move back"
-                          className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-25"
-                        >
-                          <ArrowLeft className="h-3 w-3" />
-                        </button>
-                        <span className="font-mono text-[9px] text-slate-400 pii-protected">
-                          {stu.contact_token.slice(-6)}
-                        </span>
-                        <button
-                          disabled={stageIdx === STAGES.length - 1}
-                          onClick={() => onMoveStage(stu.id, STAGES[stageIdx + 1].id)}
-                          title="Advance stage"
-                          className="rounded p-1 text-indigo-500 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-25"
-                        >
-                          <ArrowRight className="h-3 w-3" />
-                        </button>
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-700/70 text-[10px] text-slate-400">
+                        <span className="truncate">{stu.assigned_counsellor_name?.split(' ')[0] || '—'}</span>
+                        <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition">
+                          <button disabled={stageIdx === 0} onClick={() => onMoveStage(stu.id, STAGES[stageIdx - 1].id)} className="rounded p-1 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-700 dark:hover:text-white disabled:opacity-25">
+                            <ArrowLeft className="h-3 w-3" />
+                          </button>
+                          <button disabled={stageIdx === STAGES.length - 1} onClick={() => onMoveStage(stu.id, STAGES[stageIdx + 1].id)} className="rounded p-1 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300 disabled:opacity-25">
+                            <ArrowRight className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );

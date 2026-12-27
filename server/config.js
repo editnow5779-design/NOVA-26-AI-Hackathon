@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -7,15 +8,29 @@ import dotenv from 'dotenv';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = path.resolve(__dirname, '..');
 const ENV_PATH = path.join(ROOT_DIR, '.env');
+const IS_VERCEL = Boolean(process.env.VERCEL);
 
-dotenv.config({ path: ENV_PATH });
+if (!IS_VERCEL) {
+  dotenv.config({ path: ENV_PATH });
+}
 
-function ensureLocalKeys() {
+function ensureKeys() {
   let piiKey = process.env.PII_ENCRYPTION_KEY;
   let blindKey = process.env.BLIND_INDEX_KEY;
 
+  if (IS_VERCEL) {
+    // Never write to disk on Vercel serverless; use deterministic preview fallback only if unset.
+    if (!piiKey) {
+      piiKey = crypto.createHash('sha256').update('educrm-vercel-preview-pii-key-v1').digest('hex');
+    }
+    if (!blindKey) {
+      blindKey = crypto.createHash('sha256').update('educrm-vercel-preview-blind-key-v1').digest('hex');
+    }
+    return { piiKey, blindKey };
+  }
+
   if (!piiKey || !blindKey) {
-    // Auto-generate strong local dev keys into gitignored .env so keys persist across restarts and seed/server share them.
+    // Auto-generate strong local dev keys into gitignored .env so keys persist across restarts.
     piiKey = piiKey || crypto.randomBytes(32).toString('hex');
     blindKey = blindKey || crypto.randomBytes(32).toString('hex');
 
@@ -50,12 +65,15 @@ function ensureLocalKeys() {
   return { piiKey, blindKey };
 }
 
-const { piiKey, blindKey } = ensureLocalKeys();
+const { piiKey, blindKey } = ensureKeys();
 
 export const CONFIG = {
+  IS_VERCEL,
   PORT: Number(process.env.PORT || 4000),
   PII_ENCRYPTION_KEY: piiKey,
   BLIND_INDEX_KEY: blindKey,
-  DB_PATH: path.resolve(ROOT_DIR, process.env.DB_PATH || './server/db/data/educrm.sqlite'),
+  DB_PATH: IS_VERCEL
+    ? (process.platform === 'win32' ? path.join(os.tmpdir(), 'educrm.sqlite') : '/tmp/educrm.sqlite')
+    : path.resolve(ROOT_DIR, process.env.DB_PATH || './server/db/data/educrm.sqlite'),
   SCHEMA_PATH: path.join(__dirname, 'db', 'schema.sql'),
 };

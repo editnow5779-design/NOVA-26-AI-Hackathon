@@ -1,98 +1,91 @@
 import React from 'react';
-import { Users, ShieldCheck, ShieldAlert, TrendingUp } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from 'recharts';
+import { useTheme } from '../../context/ThemeContext.jsx';
 
-const FUNNEL_COLORS = ['#64748B', '#4F46E5', '#0284C7', '#D97706', '#059669'];
+const FUNNEL_COLORS = ['#94A3B8', '#6366F1', '#4F46E5', '#D97706', '#059669'];
 
 export function KpiOverview({ kpis, funnel, channelVolume }) {
+  const { isDark } = useTheme();
   if (!kpis) return null;
 
+  const isTampered = kpis.auditChainValid === false;
+  const gridColor = isDark ? '#1E293B' : '#E2E8F0';
+  const tickColor = isDark ? '#94A3B8' : '#64748B';
+  const tooltipStyle = {
+    fontSize: 12,
+    borderRadius: 10,
+    backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+    borderColor: isDark ? '#334155' : '#E2E8F0',
+    color: isDark ? '#F1F5F9' : '#0F172A',
+  };
+
   const cards = [
+    { label: 'Active Leads', value: kpis.activeLeads, sub: `${kpis.totalLeads} total • ${kpis.enrolledLeads} enrolled`, dot: 'bg-indigo-500' },
+    { label: 'Conversion Rate', value: `${kpis.conversionRate}%`, sub: `${kpis.slaBreaches} SLA breach(es) open`, dot: kpis.slaBreaches > 0 ? 'bg-amber-500' : 'bg-emerald-500' },
     {
-      label: 'Active Leads',
-      value: kpis.activeLeads,
-      sub: `${kpis.totalLeads} total • ${kpis.enrolledLeads} enrolled`,
-      icon: Users,
-      tone: 'text-indigo-600 bg-indigo-50',
-    },
-    {
-      label: 'Conversion Rate',
-      value: `${kpis.conversionRate}%`,
-      sub: `${kpis.slaBreaches} SLA breach(es) open`,
-      icon: TrendingUp,
-      tone: 'text-sky-600 bg-sky-50',
-    },
-    {
-      label: 'DPDP Compliance Score',
+      label: 'DPDP Compliance',
       value: `${kpis.complianceScore}%`,
-      sub:
-        kpis.auditChainValid === false
-          ? `AUDIT TAMPER at Seq #${kpis.auditBrokenAtSeq} (−50 pts)`
-          : `${kpis.minorsPending} minor(s) awaiting consent`,
-      icon: kpis.auditChainValid === false ? ShieldAlert : ShieldCheck,
-      tone: kpis.auditChainValid === false ? 'text-red-600 bg-red-50' : 'text-emerald-600 bg-emerald-50',
+      sub: isTampered ? `Tamper at Seq #${kpis.auditBrokenAtSeq} (−50 pts)` : `${kpis.minorsPending} minor(s) awaiting consent`,
+      dot: isTampered ? 'bg-red-500' : 'bg-emerald-500',
+      alert: isTampered,
     },
-    {
-      label: 'Blocked Exfiltration',
-      value: kpis.blockedExports,
-      sub: `${kpis.unauthorizedAttempts} unauthorized access blocked`,
-      icon: ShieldAlert,
-      tone: 'text-red-600 bg-red-50',
-    },
+    { label: 'Blocked Exfiltration', value: kpis.blockedExports, sub: `${kpis.unauthorizedAttempts} unauthorized blocked`, dot: kpis.blockedExports > 0 ? 'bg-red-500' : 'bg-slate-300' },
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {cards.map((c) => {
-          const Icon = c.icon;
-          return (
-            <div key={c.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{c.label}</p>
-                  <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">{c.value}</p>
-                </div>
-                <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${c.tone}`}>
-                  <Icon className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="mt-2 text-[11px] text-slate-500">{c.sub}</p>
+        {cards.map((c) => (
+          <div
+            key={c.label}
+            className={`rounded-xl border p-5 shadow-card transition ${
+              c.alert
+                ? 'border-red-300 bg-red-50 dark:border-red-900/70 dark:bg-red-950/30'
+                : 'border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#111827]'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{c.label}</p>
+              <span className={`h-1.5 w-1.5 rounded-full ${c.dot}`} />
             </div>
-          );
-        })}
+            <p className={`mt-2 text-2xl font-bold tracking-tight tabular-nums ${c.alert ? 'text-red-700 dark:text-red-400' : 'text-slate-900 dark:text-slate-100'}`}>
+              {c.value}
+            </p>
+            <p className={`mt-1.5 text-[11px] ${c.alert ? 'text-red-600 dark:text-red-400 font-medium' : 'text-slate-400 dark:text-slate-500'}`}>
+              {c.sub}
+            </p>
+          </div>
+        ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-          <h3 className="text-sm font-bold text-slate-900 mb-3">Admission Conversion Funnel</h3>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#111827]">
+          <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 mb-4">Conversion Funnel</h3>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={funnel} layout="vertical" margin={{ top: 4, right: 20, left: 20, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#475569' }} />
-                <YAxis type="category" dataKey="label" width={120} tick={{ fontSize: 11, fill: '#334155' }} />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 10 }} />
-                <Bar dataKey="count" name="Leads" radius={[0, 6, 6, 0]}>
-                  {(funnel || []).map((_, idx) => (
-                    <Cell key={idx} fill={FUNNEL_COLORS[idx % FUNNEL_COLORS.length]} />
-                  ))}
+              <BarChart data={funnel} layout="vertical" margin={{ top: 0, right: 16, left: 16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="label" width={118} tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Bar dataKey="count" name="Leads" radius={[0, 4, 4, 0]} barSize={20}>
+                  {(funnel || []).map((_, idx) => <Cell key={idx} fill={FUNNEL_COLORS[idx % FUNNEL_COLORS.length]} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-          <h3 className="text-sm font-bold text-slate-900 mb-3">Unified Gateway — 7-Channel Volume</h3>
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#111827]">
+          <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 mb-4">7-Channel Gateway Volume</h3>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={channelVolume} margin={{ top: 4, right: 12, left: -18, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="channel" tick={{ fontSize: 10, fill: '#475569' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#475569' }} />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 10 }} />
-                <Bar dataKey="count" name="Events" fill="#4F46E5" radius={[6, 6, 0, 0]} />
+              <BarChart data={channelVolume} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis dataKey="channel" tick={{ fontSize: 10, fill: tickColor }} axisLine={{ stroke: gridColor }} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Bar dataKey="count" name="Events" fill="#6366F1" radius={[4, 4, 0, 0]} barSize={28} />
               </BarChart>
             </ResponsiveContainer>
           </div>

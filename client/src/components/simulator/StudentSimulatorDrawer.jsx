@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { X, Smartphone, UserPlus, MessageCircle, CheckCircle2, ShieldAlert, Send } from 'lucide-react';
+import { X, CheckCircle2, AlertTriangle, Send } from 'lucide-react';
 import { COURSES, SOURCES } from '../../lib/constants.js';
 import { apiRequest } from '../../lib/api.js';
 import { useSecurity } from '../../context/SecurityContext.jsx';
 
 export function StudentSimulatorDrawer() {
   const { studentDrawerOpen, setStudentDrawerOpen, pushToast, triggerRefresh } = useSecurity();
-  const [tab, setTab] = useState('enquiry'); // enquiry | inbound
+  const [tab, setTab] = useState('enquiry');
 
-  // Tab A: New Enquiry State
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -20,7 +19,6 @@ export function StudentSimulatorDrawer() {
   const [enquiryResult, setEnquiryResult] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Tab B: Inbound Message State
   const [students, setStudents] = useState([]);
   const [targetStudentId, setTargetStudentId] = useState('');
   const [inboundChannel, setInboundChannel] = useState('whatsapp');
@@ -31,13 +29,9 @@ export function StudentSimulatorDrawer() {
     apiRequest('/api/simulator/students', { suppressLockout: true })
       .then((res) => {
         setStudents(res.students || []);
-        if (!targetStudentId && res.students?.length) {
-          setTargetStudentId(res.students[0].id);
-        }
+        if (!targetStudentId && res.students?.length) setTargetStudentId(res.students[0].id);
       })
-      .catch(() => {
-        setStudents([]);
-      });
+      .catch(() => setStudents([]));
   }, [studentDrawerOpen, targetStudentId]);
 
   if (!studentDrawerOpen) return null;
@@ -50,29 +44,14 @@ export function StudentSimulatorDrawer() {
       const res = await apiRequest('/api/simulator/enquiry', {
         method: 'POST',
         skipAuth: true,
-        body: {
-          full_name: fullName,
-          phone,
-          email,
-          course_interest: course,
-          language,
-          age: Number(age),
-          source,
-          dpdp_consent: dpdpConsent,
-        },
+        body: { full_name: fullName, phone, email, course_interest: course, language, age: Number(age), source, dpdp_consent: dpdpConsent },
       });
       setEnquiryResult(res);
-      pushToast({
-        type: res.deduplicated ? 'warning' : 'success',
-        title: res.deduplicated ? 'Duplicate Lead Merged!' : 'New Lead Captured & Allocated!',
-        message: `${res.student.full_name} → ${res.student.assigned_counsellor_name || 'Counsellor Desk'}`,
-      });
+      pushToast({ type: res.deduplicated ? 'warning' : 'success', title: res.deduplicated ? 'Duplicate merged via blind index' : 'New lead captured & allocated', message: `${res.student.full_name} → ${res.student.assigned_counsellor_name || 'Desk'}` });
       triggerRefresh();
     } catch (err) {
-      pushToast({ type: 'danger', title: 'Enquiry Error', message: err.message });
-    } finally {
-      setSubmitting(false);
-    }
+      pushToast({ type: 'danger', title: 'Enquiry error', message: err.message });
+    } finally { setSubmitting(false); }
   };
 
   const handleInboundSubmit = async (e) => {
@@ -80,299 +59,113 @@ export function StudentSimulatorDrawer() {
     if (!inboundBody.trim() || !targetStudentId) return;
     setSubmitting(true);
     try {
-      await apiRequest('/api/simulator/inbound', {
-        method: 'POST',
-        skipAuth: true,
-        body: {
-          student_id: targetStudentId,
-          channel: inboundChannel,
-          body: inboundBody.trim(),
-        },
-      });
+      await apiRequest('/api/simulator/inbound', { method: 'POST', skipAuth: true, body: { student_id: targetStudentId, channel: inboundChannel, body: inboundBody.trim() } });
       setInboundBody('');
-      pushToast({
-        type: 'success',
-        title: `Inbound ${inboundChannel === 'whatsapp' ? 'WhatsApp' : 'Web Chat'} Delivered!`,
-        message: 'Check the Counsellor timeline — synced live via the single gateway.',
-      });
+      pushToast({ type: 'success', title: `Inbound ${inboundChannel === 'whatsapp' ? 'WhatsApp' : 'Web Chat'} pushed`, message: 'Delivered live via SSE.' });
       triggerRefresh();
     } catch (err) {
-      pushToast({ type: 'danger', title: 'Inbound Failed', message: err.message });
-    } finally {
-      setSubmitting(false);
-    }
+      pushToast({ type: 'danger', title: 'Inbound failed', message: err.message });
+    } finally { setSubmitting(false); }
   };
 
   return (
-    <div className="dpdp-print-hide fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm">
-      <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl border-l border-slate-200">
-        {/* Header */}
-        <div className="flex items-center justify-between bg-slate-900 px-5 py-4 text-white">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600">
-              <Smartphone className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold">Live Student Simulator</h3>
-              <p className="text-[11px] text-slate-400">External public ingress • Zero raw PII leaked</p>
-            </div>
+    <div className="dpdp-print-hide fixed inset-0 z-50 flex justify-end bg-slate-950/40 backdrop-blur-[2px]" onClick={() => setStudentDrawerOpen(false)}>
+      <div className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-elevated dark:border-slate-800 dark:bg-[#111827]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+          <div>
+            <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">Student Simulator</h3>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">External public ingress • Zero raw PII leaked</p>
           </div>
-          <button
-            onClick={() => setStudentDrawerOpen(false)}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <button onClick={() => setStudentDrawerOpen(false)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
         </div>
 
-        {/* Tabs */}
-        <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 p-1.5 gap-1">
-          <button
-            onClick={() => setTab('enquiry')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
-              tab === 'enquiry' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <UserPlus className="h-3.5 w-3.5" /> New Enquiry
-          </button>
-          <button
-            onClick={() => setTab('inbound')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
-              tab === 'inbound' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <MessageCircle className="h-3.5 w-3.5" /> Inbound Chat/WA
-          </button>
+        <div className="flex gap-5 border-b border-slate-200 px-5 pt-2 dark:border-slate-800">
+          {[{ id: 'enquiry', label: 'New Enquiry' }, { id: 'inbound', label: 'Inbound Chat / WA' }].map((t) => (
+            <button key={t.id} onClick={() => setTab(t.id)} className={`border-b-2 pb-2.5 text-xs font-medium transition ${tab === t.id ? 'border-indigo-600 text-slate-950 font-semibold dark:border-indigo-400 dark:text-white' : 'border-transparent text-slate-500 dark:text-slate-400'}`}>
+              {t.label}
+            </button>
+          ))}
         </div>
 
-        {/* Content */}
         <div className="flex-1 overflow-y-auto scroll-thin p-5">
           {tab === 'enquiry' ? (
-            <form onSubmit={handleEnquirySubmit} className="space-y-3.5">
-              <div className="rounded-lg bg-indigo-50 border border-indigo-100 p-2.5 text-[11px] text-indigo-800">
-                Try submitting an existing phone (<span className="font-mono font-bold">9820144321</span>) to test <strong>HMAC blind-index deduplication</strong>, or set Age &lt; 18 to trigger the <strong>DPDP Minor Guard</strong>!
+            <form onSubmit={handleEnquirySubmit} className="space-y-4">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-[#182132] dark:text-slate-300">
+                Try existing phone <span className="font-mono font-semibold text-slate-900 dark:text-white">9820144321</span> for HMAC dedup, or age &lt; 18 for DPDP Minor Guard.
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g., Rahul Verma"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
-                />
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
+                <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g., Rahul Verma" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#182132] dark:text-slate-100" />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Mobile (+91)</label>
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="9811223344"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono focus:border-indigo-500 focus:outline-none"
-                  />
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Mobile (+91)</label>
+                  <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="9811223344" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-mono dark:border-slate-700 dark:bg-[#182132] dark:text-slate-100" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Age</label>
-                  <input
-                    type="number"
-                    min={14}
-                    max={65}
-                    required
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs tabular-nums focus:border-indigo-500 focus:outline-none"
-                  />
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Age</label>
+                  <input type="number" min={14} max={65} required value={age} onChange={(e) => setAge(e.target.value)} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs tabular-nums dark:border-slate-700 dark:bg-[#182132] dark:text-slate-100" />
                 </div>
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Email (optional)</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="rahul@gmail.com"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
-                />
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Email (optional)</label>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="rahul@gmail.com" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#182132] dark:text-slate-100" />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Course Interest</label>
-                  <select
-                    value={course}
-                    onChange={(e) => setCourse(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs"
-                  >
-                    {COURSES.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Course</label>
+                  <select value={course} onChange={(e) => setCourse(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-[#182132] dark:text-slate-100">{COURSES.map((c) => <option key={c}>{c}</option>)}</select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Language</label>
-                  <select
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs"
-                  >
-                    <option value="EN">English (EN)</option>
-                    <option value="HI">Hindi (HI)</option>
-                  </select>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Language</label>
+                  <select value={language} onChange={(e) => setLanguage(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-[#182132] dark:text-slate-100"><option value="EN">English (EN)</option><option value="HI">Hindi (HI)</option></select>
                 </div>
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Lead Source</label>
-                <select
-                  value={source}
-                  onChange={(e) => setSource(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs"
-                >
-                  {SOURCES.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Source</label>
+                <select value={source} onChange={(e) => setSource(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-[#182132] dark:text-slate-100">{SOURCES.map((s) => <option key={s}>{s}</option>)}</select>
               </div>
-
               {Number(age) < 18 && (
-                <div className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900">
-                  <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
-                  <span>Age under 18 detected — applicant will be flagged for <strong>Verifiable Parental Consent</strong>.</span>
+                <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  <span>Under 18 — flagged for Verifiable Parental Consent.</span>
                 </div>
               )}
-
-              <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={dpdpConsent}
-                  onChange={(e) => setDpdpConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded text-indigo-600"
-                />
-                <span className="text-[11px] text-slate-700 leading-snug">
-                  I consent to EduCRM processing my encrypted admission details strictly for higher-education counselling under the DPDP Act, 2023.
-                </span>
+              <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 cursor-pointer dark:border-slate-800 dark:bg-[#182132]">
+                <input type="checkbox" checked={dpdpConsent} onChange={(e) => setDpdpConsent(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 rounded text-indigo-600" />
+                <span className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">I consent to encrypted processing of my admission details under the DPDP Act, 2023.</span>
               </label>
-
-              <button
-                type="submit"
-                disabled={submitting || !dpdpConsent}
-                className="w-full rounded-xl bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition"
-              >
-                {submitting ? 'Encrypting & Allocating...' : 'Submit Admission Enquiry'}
-              </button>
-
+              <button type="submit" disabled={submitting || !dpdpConsent} className="w-full rounded-lg bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">{submitting ? 'Encrypting & allocating...' : 'Submit enquiry'}</button>
               {enquiryResult && (
-                <div
-                  className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
-                    enquiryResult.deduplicated
-                      ? 'border-amber-300 bg-amber-50 text-amber-950'
-                      : 'border-emerald-300 bg-emerald-50 text-emerald-950'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 font-bold">
-                    <CheckCircle2 className="h-4 w-4" />
-                    {enquiryResult.message}
-                  </div>
-                  <div className="font-mono text-[10px] space-y-0.5">
-                    <div>Token: {enquiryResult.student.contact_token}</div>
-                    <div>Masked Phone: {enquiryResult.student.phone_masked}</div>
-                    <div>Assigned: {enquiryResult.student.assigned_counsellor_name}</div>
-                  </div>
+                <div className={`rounded-lg border p-3 text-xs space-y-1.5 ${enquiryResult.deduplicated ? 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200' : 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200'}`}>
+                  <div className="flex items-center gap-1.5 font-semibold"><CheckCircle2 className="h-3.5 w-3.5" />{enquiryResult.message}</div>
+                  <div className="font-mono text-[10px] opacity-80">Token: {enquiryResult.student.contact_token} • {enquiryResult.student.phone_masked}</div>
                 </div>
               )}
             </form>
           ) : (
             <form onSubmit={handleInboundSubmit} className="space-y-4">
-              <p className="text-xs text-slate-600">
-                Send a real-time inbound message as an existing student. It routes straight through the single gateway into the counsellor&apos;s timeline!
-              </p>
-
+              <p className="text-xs text-slate-500 dark:text-slate-400">Push a real-time inbound message through the single gateway (live via SSE).</p>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Select Student</label>
-                <select
-                  value={targetStudentId}
-                  onChange={(e) => setTargetStudentId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-                >
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.full_name} — {s.course_interest} ({s.phone_masked})
-                    </option>
-                  ))}
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Student</label>
+                <select value={targetStudentId} onChange={(e) => setTargetStudentId(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#182132] dark:text-slate-100">
+                  {students.map((s) => <option key={s.id} value={s.id}>{s.full_name} — {s.course_interest} ({s.phone_masked})</option>)}
                 </select>
               </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Inbound Channel</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setInboundChannel('whatsapp')}
-                    className={`rounded-lg border py-2 text-xs font-semibold transition ${
-                      inboundChannel === 'whatsapp'
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
-                        : 'border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    WhatsApp
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setInboundChannel('web_chat')}
-                    className={`rounded-lg border py-2 text-xs font-semibold transition ${
-                      inboundChannel === 'web_chat'
-                        ? 'border-cyan-600 bg-cyan-50 text-cyan-800'
-                        : 'border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    Web Chat
-                  </button>
-                </div>
+              <div className="grid grid-cols-2 gap-2">
+                {[{ id: 'whatsapp', label: 'WhatsApp' }, { id: 'web_chat', label: 'Web Chat' }].map((ch) => (
+                  <button key={ch.id} type="button" onClick={() => setInboundChannel(ch.id)} className={`rounded-lg border py-2 text-xs font-semibold transition ${inboundChannel === ch.id ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'}`}>{ch.label}</button>
+                ))}
               </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Quick Student Prompts</label>
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {[
-                    'What is the zero-cost EMI per month?',
-                    'Is this degree valid for government jobs under UGC-DEB?',
-                    'Can you send the DEB-ID registration guide?',
-                  ].map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => setInboundBody(q)}
-                      className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-200"
-                    >
-                      {q}
-                    </button>
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {['What is the zero-cost EMI per month?', 'Is this UGC-DEB degree valid for govt jobs?', 'Please send the DEB-ID guide.'].map((q) => (
+                    <button key={q} type="button" onClick={() => setInboundBody(q)} className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] text-slate-600 dark:border-slate-700 dark:bg-[#182132] dark:text-slate-300">{q}</button>
                   ))}
                 </div>
-                <textarea
-                  rows={3}
-                  required
-                  value={inboundBody}
-                  onChange={(e) => setInboundBody(e.target.value)}
-                  placeholder="Type student message..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
-                />
+                <textarea rows={3} required value={inboundBody} onChange={(e) => setInboundBody(e.target.value)} placeholder="Type message..." className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#182132] dark:text-slate-100" />
               </div>
-
-              <button
-                type="submit"
-                disabled={submitting || !inboundBody.trim()}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-              >
-                <Send className="h-3.5 w-3.5" />
-                {submitting ? 'Sending...' : 'Push Inbound Message to Timeline'}
-              </button>
+              <button type="submit" disabled={submitting || !inboundBody.trim()} className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"><Send className="h-3.5 w-3.5" /> {submitting ? 'Sending...' : 'Push inbound message'}</button>
             </form>
           )}
         </div>

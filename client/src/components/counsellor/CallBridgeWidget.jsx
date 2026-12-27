@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { PhoneCall, PhoneOff, ShieldCheck, Loader2 } from 'lucide-react';
+import { PhoneCall, PhoneOff, Loader2, Lock } from 'lucide-react';
 import { formatDuration } from '../../lib/formatters.js';
 
 export function CallBridgeWidget({ student, onCompleteCall, disabled, sending }) {
-  const [phase, setPhase] = useState('idle'); // idle | connecting | connected | summary
+  const [phase, setPhase] = useState('idle');
   const [elapsed, setElapsed] = useState(0);
   const [outcome, setOutcome] = useState('Qualified — Shortlist Requested');
   const [notes, setNotes] = useState('');
@@ -40,23 +40,20 @@ export function CallBridgeWidget({ student, onCompleteCall, disabled, sending })
 
   if (phase === 'idle') {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-violet-50 border border-violet-200 px-3.5 py-2.5">
-        <div className="text-xs text-violet-900">
-          <div className="font-semibold flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-            Asterisk SIP Office Bridge (Number Masked in RAM)
-          </div>
-          <div className="text-[11px] text-violet-700 mt-0.5 pii-protected">
-            Destination resolved via <span className="font-mono">{student.contact_token}</span> ({student.phone_masked})
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1 py-1">
+        <div className="text-xs">
+          <div className="font-semibold text-slate-900 dark:text-slate-100">Asterisk SIP Office Bridge</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 pii-protected">
+            Masked: <span className="font-mono">{student.phone_masked}</span> (decrypted strictly in RAM)
           </div>
         </div>
         <button
           onClick={() => setPhase('connecting')}
           disabled={disabled || sending}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50 transition"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:cursor-not-allowed transition"
         >
-          <PhoneCall className="h-3.5 w-3.5" />
-          Click-to-Call Desk Bridge
+          {disabled ? <Lock className="h-3.5 w-3.5" /> : <PhoneCall className="h-3.5 w-3.5" />}
+          {disabled ? 'Locked' : 'Click to Call'}
         </button>
       </div>
     );
@@ -64,20 +61,12 @@ export function CallBridgeWidget({ student, onCompleteCall, disabled, sending })
 
   if (phase === 'connecting') {
     return (
-      <div className="flex items-center justify-between rounded-xl bg-slate-900 text-white px-4 py-3">
+      <div className="flex items-center justify-between rounded-lg bg-slate-900 text-white px-4 py-2.5 dark:bg-slate-950">
         <div className="flex items-center gap-2.5 text-xs">
-          <Loader2 className="h-4 w-4 animate-spin text-violet-400" />
-          <div>
-            <div className="font-semibold">Connecting via SIP Desk Bridge...</div>
-            <div className="text-[11px] text-slate-400 pii-protected">
-              Decrypting token strictly inside gateway RAM • {student.phone_masked}
-            </div>
-          </div>
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-400" />
+          <span>Connecting SIP bridge • {student.phone_masked}</span>
         </div>
-        <button
-          onClick={() => setPhase('idle')}
-          className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold hover:bg-red-500"
-        >
+        <button onClick={() => setPhase('idle')} className="rounded-md bg-white/10 px-2.5 py-1 text-[11px] hover:bg-white/20">
           Cancel
         </button>
       </div>
@@ -86,35 +75,28 @@ export function CallBridgeWidget({ student, onCompleteCall, disabled, sending })
 
   if (phase === 'connected') {
     return (
-      <div className="flex items-center justify-between rounded-xl bg-emerald-950 text-emerald-50 px-4 py-3 border border-emerald-500/40">
-        <div className="flex items-center gap-3">
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-ping" />
-          <div>
-            <div className="text-xs font-bold">Call Connected • {student.full_name}</div>
-            <div className="font-mono text-sm font-bold text-emerald-300 tabular-nums">
-              {formatDuration(elapsed)}
-            </div>
-          </div>
+      <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 dark:border-emerald-900/60 dark:bg-emerald-950/40">
+        <div className="flex items-center gap-3 text-xs font-medium text-slate-900 dark:text-slate-100">
+          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span>Connected • <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">{formatDuration(elapsed)}</span></span>
         </div>
-        <button
-          onClick={() => setPhase('summary')}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-500"
-        >
-          <PhoneOff className="h-3.5 w-3.5" />
-          End & Log Call
+        <button onClick={() => setPhase('summary')} className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-red-700">
+          <PhoneOff className="h-3 w-3" /> End call
         </button>
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl bg-violet-50 border border-violet-200 p-3 space-y-2">
-      <div className="flex items-center justify-between text-xs font-semibold text-violet-950">
-        <span>Call Completed • Duration {formatDuration(Math.max(elapsed, 1))}</span>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+          Duration {formatDuration(Math.max(elapsed, 1))}
+        </span>
         <select
           value={outcome}
           onChange={(e) => setOutcome(e.target.value)}
-          className="rounded border border-violet-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-800"
+          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-700 dark:border-slate-700 dark:bg-[#182132] dark:text-slate-200"
         >
           <option>Qualified — Shortlist Requested</option>
           <option>Callback Scheduled</option>
@@ -127,22 +109,15 @@ export function CallBridgeWidget({ student, onCompleteCall, disabled, sending })
         rows={2}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        placeholder="Transcript summary / counsellor notes..."
-        className="w-full rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-xs focus:border-violet-500 focus:outline-none"
+        placeholder="Transcript summary or follow-up notes..."
+        className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-[#182132] dark:text-slate-100 focus:outline-none"
       />
       <div className="flex justify-end gap-2">
-        <button
-          onClick={() => setPhase('idle')}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-600"
-        >
+        <button onClick={() => setPhase('idle')} className="rounded-md border border-slate-200 px-3 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">
           Discard
         </button>
-        <button
-          onClick={handleSaveCall}
-          disabled={sending}
-          className="rounded-lg bg-violet-600 px-3.5 py-1 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
-        >
-          {sending ? 'Logging...' : 'Save Call Summary to Timeline'}
+        <button onClick={handleSaveCall} disabled={sending} className="rounded-md bg-indigo-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
+          {sending ? 'Saving...' : 'Log call summary'}
         </button>
       </div>
     </div>

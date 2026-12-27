@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { AlertTriangle, TrendingUp } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
 import { apiRequest } from '../../lib/api.js';
 import { useSecurity } from '../../context/SecurityContext.jsx';
+import { useTheme } from '../../context/ThemeContext.jsx';
 import { SecurityWatermark } from '../layout/SecurityWatermark.jsx';
 import { PipelineKanban } from './PipelineKanban.jsx';
 import { AllocationRulesPanel } from './AllocationRulesPanel.jsx';
@@ -10,6 +11,7 @@ import { getSlaMeta } from '../../lib/formatters.js';
 
 export function TeamLeadView() {
   const { refreshTick, lockout, pushToast, triggerRefresh } = useSecurity();
+  const { isDark } = useTheme();
   const [columns, setColumns] = useState({});
   const [slaBreaches, setSlaBreaches] = useState([]);
   const [rules, setRules] = useState(null);
@@ -30,88 +32,73 @@ export function TeamLeadView() {
       setRules(rulesRes.rules);
       setCounsellors(rulesRes.counsellors || []);
       setCounsellorPerf(analyticsRes.counsellorPerf || []);
-    } catch {
-      // handled globally
-    } finally {
-      setLoading(false);
-    }
+    } catch {} finally { setLoading(false); }
   }, [lockout]);
 
-  useEffect(() => {
-    loadAll();
-  }, [loadAll, refreshTick]);
+  useEffect(() => { loadAll(); }, [loadAll, refreshTick]);
 
   const handleMoveStage = async (studentId, nextStage) => {
     try {
-      await apiRequest(`/api/students/${studentId}/stage`, {
-        method: 'PATCH',
-        body: { stage: nextStage },
-      });
-      pushToast({ type: 'success', title: 'Lead Moved', message: `Pipeline updated & audit-logged.`, duration: 2500 });
+      await apiRequest(`/api/students/${studentId}/stage`, { method: 'PATCH', body: { stage: nextStage } });
+      pushToast({ type: 'success', title: 'Stage updated', message: 'Audit-logged.', duration: 2200 });
       loadAll();
       triggerRefresh();
     } catch (err) {
-      pushToast({
-        type: err.code === 'MINOR_CONSENT_REQUIRED' ? 'warning' : 'danger',
-        title: err.code === 'MINOR_CONSENT_REQUIRED' ? 'DPDP Minor Guard Blocked Move' : 'Move Failed',
-        message: err.message,
-      });
+      pushToast({ type: err.code === 'MINOR_CONSENT_REQUIRED' ? 'warning' : 'danger', title: err.code === 'MINOR_CONSENT_REQUIRED' ? 'DPDP Minor Guard' : 'Move failed', message: err.message });
     }
   };
 
+  const gridColor = isDark ? '#1E293B' : '#E2E8F0';
+  const tickColor = isDark ? '#94A3B8' : '#64748B';
+  const tooltipStyle = {
+    fontSize: 12,
+    borderRadius: 10,
+    backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+    borderColor: isDark ? '#334155' : '#E2E8F0',
+    color: isDark ? '#F1F5F9' : '#0F172A',
+  };
+
   return (
-    <div className="relative flex-1 overflow-y-auto scroll-thin bg-[#F8FAFC] p-5 space-y-5">
+    <div className="relative flex-1 overflow-y-auto scroll-thin bg-[#F1F5F9] dark:bg-[#0B0F19] p-6 space-y-6">
       <SecurityWatermark />
 
-      {/* SLA Breach Alerts Strip */}
       {slaBreaches.length > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-xs text-amber-950">
-            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
             <span>
-              <strong>{slaBreaches.length} SLA Breach Alert(s):</strong> Follow-up overdue for{' '}
-              {slaBreaches.slice(0, 3).map((b) => `${b.full_name} (${getSlaMeta(b.sla_due_at, b.stage).label})`).join(', ')}.
+              <strong>{slaBreaches.length} overdue SLA:</strong>{' '}
+              {slaBreaches.slice(0, 3).map((b) => `${b.full_name} (${getSlaMeta(b.sla_due_at, b.stage).label})`).join(', ')}
             </span>
           </div>
-          <span className="rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
-            Immediate Escalation
-          </span>
+          <span className="text-[10px] font-semibold">Escalated</span>
         </div>
       )}
 
-      {/* Interactive 5-Stage Kanban Board */}
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">
-            5-Stage Admission Pipeline Board (Drag & Drop or Arrow Controls)
-          </h2>
-          <span className="text-[11px] text-slate-500">
-            {loading ? 'Refreshing...' : 'Minor Guard enforced on Portal/DEB-ID & Enrolled'}
-          </span>
+          <h2 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">Admission Pipeline</h2>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">{loading ? 'Refreshing...' : 'Drag cards or use arrows • Minor Guard enforced'}</span>
         </div>
         <PipelineKanban columns={columns} onMoveStage={handleMoveStage} />
       </div>
 
-      {/* Bottom Grid: Allocation Rules + Counsellor Performance Chart */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <AllocationRulesPanel rules={rules} counsellors={counsellors} onRulesUpdated={loadAll} />
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card flex flex-col">
-          <div className="flex items-center gap-2 mb-4">
-            <TrendingUp className="h-4 w-4 text-indigo-600" />
-            <h3 className="text-sm font-bold text-slate-900">Counsellor Performance Metrics</h3>
-          </div>
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#111827] flex flex-col">
+          <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 mb-4">Counsellor Performance</h3>
           <div className="h-72 flex-1">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={counsellorPerf} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="shortName" tick={{ fontSize: 11, fill: '#475569' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#475569' }} />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 10, borderColor: '#E2E8F0' }} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="assigned" name="Assigned Leads" fill="#94A3B8" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="progressed" name="Shortlisted+" fill="#4F46E5" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="touchpoints" name="Omnichannel Touchpoints" fill="#059669" radius={[4, 4, 0, 0]} />
+              <BarChart data={counsellorPerf} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis dataKey="shortName" tick={{ fontSize: 11, fill: tickColor }} axisLine={{ stroke: gridColor }} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Legend wrapperStyle={{ fontSize: 11, color: tickColor }} />
+                <Bar dataKey="assigned" name="Assigned" fill={isDark ? '#475569' : '#CBD5E1'} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="progressed" name="Shortlisted+" fill="#6366F1" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="touchpoints" name="Touchpoints" fill="#10B981" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

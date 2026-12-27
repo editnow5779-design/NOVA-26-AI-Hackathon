@@ -1,9 +1,9 @@
 export const STAGES = [
-  { id: 'new_inquiry', label: 'New Inquiry', short: 'New', color: 'bg-slate-100 text-slate-700 border-slate-200', dot: 'bg-slate-400' },
-  { id: 'counselling_call', label: 'Counselling Call', short: 'Counselling', color: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500' },
-  { id: 'ugc_deb_shortlisted', label: 'UGC-DEB Shortlisted', short: 'Shortlisted', color: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500' },
-  { id: 'portal_applied_deb_id', label: 'Portal Applied / DEB-ID', short: 'DEB-ID Applied', color: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
-  { id: 'enrolled', label: 'Enrolled', short: 'Enrolled', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
+  { id: 'new_inquiry', label: 'New Inquiry', short: 'New', color: 'bg-zinc-50 text-zinc-700 border-zinc-200', dot: 'bg-zinc-400' },
+  { id: 'counselling_call', label: 'Counselling Call', short: 'Counselling', color: 'bg-indigo-50/70 text-indigo-700 border-indigo-200/70', dot: 'bg-indigo-500' },
+  { id: 'ugc_deb_shortlisted', label: 'UGC-DEB Shortlisted', short: 'Shortlisted', color: 'bg-zinc-50 text-zinc-700 border-zinc-200', dot: 'bg-sky-500' },
+  { id: 'portal_applied_deb_id', label: 'Portal Applied / DEB-ID', short: 'DEB-ID', color: 'bg-amber-50/70 text-amber-800 border-amber-200/70', dot: 'bg-amber-500' },
+  { id: 'enrolled', label: 'Enrolled', short: 'Enrolled', color: 'bg-emerald-50/70 text-emerald-800 border-emerald-200/70', dot: 'bg-emerald-500' },
 ];
 
 export const STAGE_MAP = Object.fromEntries(STAGES.map((s) => [s.id, s]));
@@ -90,35 +90,38 @@ export const ROLE_META = {
     label: 'Counsellor',
     userId: 'usr_c_ananya',
     userName: 'Ananya Sharma',
-    subtitle: '3-Pane Workspace',
-    badge: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30',
+    subtitle: 'Admission Desk',
+    badge: 'bg-zinc-100 text-zinc-700 border-zinc-200',
   },
   team_lead: {
     id: 'team_lead',
     label: 'Team Lead',
     userId: 'usr_tl_rohan',
     userName: 'Rohan Malhotra',
-    subtitle: 'Pipeline & Allocation',
-    badge: 'bg-sky-500/20 text-sky-300 border-sky-400/30',
+    subtitle: 'Pipeline & Routing',
+    badge: 'bg-zinc-100 text-zinc-700 border-zinc-200',
   },
   manager_dpo: {
     id: 'manager_dpo',
     label: 'Manager / DPO',
     userId: 'usr_dpo_meera',
     userName: 'Meera Iyer',
-    subtitle: 'Security Control Tower',
-    badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+    subtitle: 'Compliance & Audit',
+    badge: 'bg-zinc-100 text-zinc-700 border-zinc-200',
   },
 };
 
 export const NETWORK_OPTIONS = [
-  { id: 'office', label: 'Office LAN (10.24.0.15 — Allowed)', ip: '10.24.0.15', allowed: true },
-  { id: 'home', label: 'Home Wi-Fi (49.36.82.11 — Blocked)', ip: '49.36.82.11', allowed: false },
+  { id: 'office', label: 'Gurgaon HQ LAN (10.24.0.15)', short: 'Office LAN', ip: '10.24.0.15', allowed: true },
+  { id: 'noida', label: 'Noida Branch LAN (10.25.0.22)', short: 'Noida LAN', ip: '10.25.0.22', allowed: true },
+  { id: 'home', label: 'Home Wi-Fi (49.36.82.11 — Blocked)', short: 'Home Wi-Fi', ip: '49.36.82.11', allowed: false },
 ];
 
 export const DEVICE_OPTIONS = [
-  { id: 'DEV-GGN-01', label: 'Registered Office PC (DEV-GGN-01)', allowed: true },
-  { id: 'DEV-NOI-01', label: 'Noida Branch PC (DEV-NOI-01)', allowed: true },
+  { id: 'DEV-GGN-01', label: 'DEV-GGN-01 — Desk 01 (Gurgaon HQ)', allowed: true },
+  { id: 'DEV-GGN-02', label: 'DEV-GGN-02 — Desk 02 (Gurgaon HQ)', allowed: true },
+  { id: 'DEV-NOI-01', label: 'DEV-NOI-01 — Noida Pod 04', allowed: true },
+  { id: 'DEV-MGR-01', label: 'DEV-MGR-01 — DPO Workstation', allowed: true },
   { id: 'DEV-PERSONAL-99', label: 'Unregistered Personal Laptop', allowed: false },
 ];
 
