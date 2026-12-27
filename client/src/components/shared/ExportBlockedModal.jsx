@@ -15,7 +15,7 @@ export function ExportBlockedModal() {
       onClick={() => setExportBlockedModal(null)}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-red-200 bg-white shadow-elevated dark:border-red-900/60 dark:bg-[#1E293B]"
+        className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl border border-red-200 bg-white shadow-elevated dark:border-red-900/60 dark:bg-[#1E293B]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* High-Contrast Crimson Top Strip */}

@@ -26,7 +26,7 @@ export function CostCalculator() {
 
   return (
     <div className="rounded-xl border border-slate-200/90 bg-white shadow-card overflow-hidden dark:border-slate-800 dark:bg-[#111827]">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
         <div>
           <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">Cost per Counsellor Calculator</h3>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
@@ -39,7 +39,7 @@ export function CostCalculator() {
         </span>
       </div>
 
-      <div className="p-5 space-y-5">
+      <div className="p-4 sm:p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-[11px] text-slate-600 font-mono tabular-nums dark:border-slate-800 dark:bg-[#182132] dark:text-slate-300">
           <span>{formatInr(econ.monthlySaas)} − {formatInr(econ.monthlyEdu)} = <strong className="text-slate-900 dark:text-white">{formatInr(econ.monthlySavings)}/mo</strong></span>
           <span>× 12 = <strong className="text-emerald-700 dark:text-emerald-400">{formatInr(econ.annualSavings)}/yr saved</strong></span>
@@ -57,8 +57,8 @@ export function CostCalculator() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-800">
-            <table className="w-full text-left text-xs">
+          <div className="lg:col-span-7 overflow-x-auto scroll-thin rounded-lg border border-slate-200/80 dark:border-slate-800">
+            <table className="w-full min-w-[440px] text-left text-xs">
               <thead className="border-b border-slate-200/80 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-[#182132] dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-2.5">Component</th>

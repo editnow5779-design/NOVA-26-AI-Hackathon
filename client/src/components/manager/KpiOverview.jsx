@@ -33,12 +33,12 @@ export function KpiOverview({ kpis, funnel, channelVolume }) {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {cards.map((c) => (
           <div
             key={c.label}
-            className={`rounded-xl border p-5 shadow-card transition ${
+            className={`rounded-xl border p-4 sm:p-5 shadow-card transition ${
               c.alert
                 ? 'border-red-300 bg-red-50 dark:border-red-900/70 dark:bg-red-950/30'
                 : 'border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#111827]'
@@ -58,15 +58,15 @@ export function KpiOverview({ kpis, funnel, channelVolume }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#111827]">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-card dark:border-slate-800 dark:bg-[#111827] min-w-0">
           <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 mb-4">Conversion Funnel</h3>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={funnel} layout="vertical" margin={{ top: 0, right: 16, left: 16, bottom: 0 }}>
+              <BarChart data={funnel} layout="vertical" margin={{ top: 0, right: 16, left: 4, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={gridColor} horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
-                <YAxis type="category" dataKey="label" width={118} tick={{ fontSize: 11, fill: tickColor }} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="label" width={104} tick={{ fontSize: 10, fill: tickColor }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={tooltipStyle} />
                 <Bar dataKey="count" name="Leads" radius={[0, 4, 4, 0]} barSize={20}>
                   {(funnel || []).map((_, idx) => <Cell key={idx} fill={FUNNEL_COLORS[idx % FUNNEL_COLORS.length]} />)}
@@ -76,7 +76,7 @@ export function KpiOverview({ kpis, funnel, channelVolume }) {
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#111827]">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-card dark:border-slate-800 dark:bg-[#111827] min-w-0">
           <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 mb-4">7-Channel Gateway Volume</h3>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">

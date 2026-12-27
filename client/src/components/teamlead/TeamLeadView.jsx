@@ -59,7 +59,7 @@ export function TeamLeadView() {
   };
 
   return (
-    <div className="relative flex-1 overflow-y-auto scroll-thin bg-[#F1F5F9] dark:bg-[#0B0F19] p-6 space-y-6">
+    <div className="relative flex-1 overflow-y-auto overflow-x-hidden scroll-thin bg-[#F1F5F9] dark:bg-[#0B0F19] p-3 sm:p-6 space-y-5 sm:space-y-6">
       <SecurityWatermark />
 
       {slaBreaches.length > 0 && (
@@ -76,17 +76,19 @@ export function TeamLeadView() {
       )}
 
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <h2 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">Admission Pipeline</h2>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">{loading ? 'Refreshing...' : 'Drag cards or use arrows • Minor Guard enforced'}</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            {loading ? 'Refreshing...' : 'Swipe columns on mobile • Drag or arrows • Minor Guard enforced'}
+          </span>
         </div>
         <PipelineKanban columns={columns} onMoveStage={handleMoveStage} />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
         <AllocationRulesPanel rules={rules} counsellors={counsellors} onRulesUpdated={loadAll} />
 
-        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#111827] flex flex-col">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-card dark:border-slate-800 dark:bg-[#111827] flex flex-col min-w-0">
           <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 mb-4">Counsellor Performance</h3>
           <div className="h-72 flex-1">
             <ResponsiveContainer width="100%" height="100%">

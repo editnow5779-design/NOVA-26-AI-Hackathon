@@ -8,7 +8,7 @@ export function PipelineKanban({ columns, onMoveStage }) {
   const [dragOverStage, setDragOverStage] = useState(null);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-3">
+    <div className="flex overflow-x-auto scroll-thin gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 snap-x snap-mandatory xl:grid xl:grid-cols-5 xl:overflow-visible xl:pb-0">
       {STAGES.map((stage, stageIdx) => {
         const cards = columns[stage.id] || [];
         const isOver = dragOverStage === stage.id;
@@ -24,7 +24,7 @@ export function PipelineKanban({ columns, onMoveStage }) {
               if (id) onMoveStage(id, stage.id);
               setDraggingId(null);
             }}
-            className={`flex min-h-[340px] flex-col rounded-xl p-2.5 transition ${
+            className={`flex w-[80vw] max-w-[280px] shrink-0 snap-start xl:w-auto xl:max-w-none xl:shrink min-h-[320px] xl:min-h-[340px] flex-col rounded-xl p-2.5 transition ${
               isOver
                 ? 'bg-indigo-50/70 ring-2 ring-indigo-500/40 dark:bg-indigo-950/30'
                 : 'border border-slate-200/80 bg-slate-200/45 dark:border-slate-800 dark:bg-[#111827]'

@@ -70,7 +70,7 @@ export function StudentSimulatorDrawer() {
 
   return (
     <div className="dpdp-print-hide fixed inset-0 z-50 flex justify-end bg-slate-950/40 backdrop-blur-[2px]" onClick={() => setStudentDrawerOpen(false)}>
-      <div className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-elevated dark:border-slate-800 dark:bg-[#111827]" onClick={(e) => e.stopPropagation()}>
+      <div className="flex h-[100dvh] w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-elevated dark:border-slate-800 dark:bg-[#111827]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
           <div>
             <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">Student Simulator</h3>

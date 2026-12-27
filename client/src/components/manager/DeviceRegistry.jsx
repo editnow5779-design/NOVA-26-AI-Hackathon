@@ -77,13 +77,13 @@ export function DeviceRegistry({ devices, allowedIps, onChanged }) {
 
   return (
     <div className="rounded-xl border border-slate-200/90 bg-white shadow-card overflow-hidden dark:border-slate-800 dark:bg-[#111827]">
-      <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
+      <div className="px-4 sm:px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
         <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">Office Devices & Allowed IPs</h3>
         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Revoking a workstation immediately triggers HTTP 403 on all student routes.</p>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+      <div className="overflow-x-auto scroll-thin">
+        <table className="w-full min-w-[640px] text-left text-xs">
           <thead className="border-b border-slate-200/80 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-[#182132] dark:text-slate-400">
             <tr>
               <th className="px-5 py-3">Device ID</th>
@@ -146,7 +146,7 @@ export function DeviceRegistry({ devices, allowedIps, onChanged }) {
         </table>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 px-5 py-4 border-t border-slate-200/80 bg-slate-50/60 dark:border-slate-800 dark:bg-[#0E1422]">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 px-4 sm:px-5 py-4 border-t border-slate-200/80 bg-slate-50/60 dark:border-slate-800 dark:bg-[#0E1422]">
         {(allowedIps || []).map((ip) => {
           const active = Number(ip.is_active) === 1;
           const isCurrentLan = ipInCidr(simulatedIp, ip.cidr);

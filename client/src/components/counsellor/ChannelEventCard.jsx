@@ -79,7 +79,7 @@ export function ChannelEventCard({ event, student }) {
   return (
     <div className={`flex ${isInbound ? 'justify-start' : isWalkIn ? 'justify-center' : 'justify-end'}`}>
       <div
-        className={`w-full ${isWalkIn ? 'max-w-lg' : 'max-w-[78%]'} rounded-xl border border-l-[3px] px-4 py-3 shadow-hairline transition ${st.stripe} ${
+        className={`w-full ${isWalkIn ? 'max-w-lg' : 'max-w-[92%] sm:max-w-[78%]'} rounded-xl border border-l-[3px] px-3 sm:px-4 py-2.5 sm:py-3 shadow-hairline transition ${st.stripe} ${
           isInbound
             ? 'bg-white border-slate-200/90 dark:bg-[#182132] dark:border-slate-700/80'
             : isWalkIn
@@ -180,7 +180,7 @@ export function ChannelEventCard({ event, student }) {
 
         {videoOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-            <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0F172A] text-white shadow-elevated overflow-hidden">
+            <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-slate-800 bg-[#0F172A] text-white shadow-elevated">
               <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
                 <div className="flex items-center gap-2">
                   <Video className="h-4 w-4 text-fuchsia-400" />

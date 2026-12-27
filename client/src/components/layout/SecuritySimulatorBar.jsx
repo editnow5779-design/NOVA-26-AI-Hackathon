@@ -92,7 +92,8 @@ export function SecuritySimulatorPill() {
         type="button"
         onClick={() => setSimulatorBarOpen(!simulatorBarOpen)}
         aria-expanded={simulatorBarOpen}
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition whitespace-nowrap ${
+        aria-label="Open security simulator"
+        className={`inline-flex h-8 sm:h-auto items-center gap-1 sm:gap-1.5 rounded-full border px-2 sm:px-2.5 sm:py-1 text-[11px] font-medium transition whitespace-nowrap ${
           isAuthorized
             ? 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#182132] dark:text-slate-200 dark:hover:bg-slate-800'
             : 'border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300'
@@ -105,12 +106,12 @@ export function SecuritySimulatorPill() {
         />
         <span className="hidden xl:inline">{networkLabel}</span>
         <span className="hidden xl:inline text-slate-300 dark:text-slate-600">•</span>
-        <span className="font-mono text-[10px]">{deviceId}</span>
+        <span className="font-mono text-[10px] max-w-[74px] sm:max-w-none truncate">{deviceId}</span>
         <ChevronDown className="h-3 w-3 shrink-0 text-slate-400" strokeWidth={1.75} />
       </button>
 
       {simulatorBarOpen && (
-        <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-3 shadow-popover z-50 dark:border-slate-700 dark:bg-[#1E293B] space-y-3">
+        <div className="fixed left-2 right-2 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 max-w-[calc(100vw-1rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-popover z-50 dark:border-slate-700 dark:bg-[#1E293B] space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-700">
             <span className="text-[11px] font-semibold text-slate-900 dark:text-slate-100">
               Security Simulator
@@ -242,7 +243,7 @@ export function SecuritySimulatorBar() {
   const recoveryIp = simulatedIp === '49.36.82.11' ? '10.24.0.15' : simulatedIp;
 
   return (
-    <div className="dpdp-print-hide relative z-50 flex h-9 items-center justify-between gap-3 bg-red-600 px-4 text-xs text-white">
+    <div className="dpdp-print-hide relative z-50 flex flex-wrap sm:flex-nowrap min-h-9 items-center justify-between gap-2 bg-red-600 px-3 sm:px-4 py-1.5 text-xs text-white">
       <div className="flex items-center gap-2 min-w-0">
         <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
         <span className="truncate font-medium">
@@ -252,10 +253,10 @@ export function SecuritySimulatorBar() {
       <button
         type="button"
         onClick={() => restoreAccess(recoveryIp, recoveryDevice)}
-        className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/25 transition"
+        className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/25 transition whitespace-nowrap"
       >
         <RotateCcw className="h-3 w-3" />
-        {isRevoked ? `Switch to ${recoveryDevice}` : 'Restore Office Access'}
+        {isRevoked ? `Switch to ${recoveryDevice}` : 'Restore Access'}
       </button>
     </div>
   );

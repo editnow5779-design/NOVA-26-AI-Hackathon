@@ -50,7 +50,7 @@ export function ManagerView() {
   };
 
   return (
-    <div className="relative flex-1 overflow-y-auto scroll-thin bg-[#F1F5F9] dark:bg-[#0B0F19] p-6 space-y-6">
+    <div className="relative flex-1 overflow-y-auto overflow-x-hidden scroll-thin bg-[#F1F5F9] dark:bg-[#0B0F19] p-3 sm:p-6 space-y-5 sm:space-y-6">
       <SecurityWatermark />
 
       <KpiOverview

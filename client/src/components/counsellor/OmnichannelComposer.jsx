@@ -135,10 +135,10 @@ export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModa
   };
 
   return (
-    <div className="bg-[#F1F5F9] px-5 pb-4 pt-2 dark:bg-[#0B0F19]">
+    <div className="bg-[#F1F5F9] px-2.5 sm:px-5 pb-3 sm:pb-4 pt-1.5 sm:pt-2 dark:bg-[#0B0F19]">
       <div className="rounded-2xl border border-slate-200/90 bg-white shadow-card overflow-hidden dark:border-slate-800 dark:bg-[#182132]">
-        <div className="flex items-center justify-between border-b border-slate-100 px-3 dark:border-slate-800 overflow-x-auto scroll-thin">
-          <div className="flex items-center gap-0.5">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-2.5 sm:px-3 dark:border-slate-800">
+          <div className="flex items-center gap-0.5 overflow-x-auto whitespace-nowrap no-scrollbar min-w-0 flex-1">
             {TABS.map((t) => {
               const Icon = t.icon;
               const active = channel === t.id;
@@ -149,7 +149,7 @@ export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModa
                     setChannel(t.id);
                     if (t.id === 'walk_in') setWalkInOpen(true);
                   }}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-2.5 text-[11px] font-medium transition whitespace-nowrap ${
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-2.5 text-[11px] font-medium transition whitespace-nowrap ${
                     active
                       ? 'text-slate-950 font-semibold dark:text-white'
                       : 'text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -167,10 +167,12 @@ export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModa
               type="button"
               onClick={handleCopilot}
               disabled={copilotLoading || isOutboundLocked}
-              className="ml-2 shrink-0 inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/15 transition disabled:text-slate-300 dark:disabled:text-slate-600 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+              title="AI Co-Pilot: Suggest Follow-up"
+              className="shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/15 transition disabled:text-slate-300 dark:disabled:text-slate-600 disabled:hover:bg-transparent disabled:cursor-not-allowed whitespace-nowrap"
             >
               {copilotLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
-              Suggest Follow-up
+              <span className="hidden sm:inline">Suggest Follow-up</span>
+              <span className="sm:hidden">AI Draft</span>
             </button>
           )}
         </div>
@@ -215,14 +217,14 @@ export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModa
           ) : (
             <form onSubmit={handleSend} className="space-y-2">
               {channel === 'whatsapp' && (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar items-center gap-1.5 pb-0.5">
                   {WA_TEMPLATES.map((tpl) => (
                     <button
                       key={tpl.code}
                       type="button"
                       disabled={isOutboundLocked}
                       onClick={() => { setBody(tpl.build(student)); setTemplateCode(tpl.code); }}
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-1 sm:py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       {tpl.title}
                     </button>
@@ -231,14 +233,14 @@ export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModa
               )}
 
               {channel === 'sms' && (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar items-center gap-1.5 pb-0.5">
                   {SMS_TEMPLATES.map((tpl) => (
                     <button
                       key={tpl.code}
                       type="button"
                       disabled={isOutboundLocked}
                       onClick={() => { setBody(tpl.build(student)); setTemplateCode(tpl.code); setDltTemplateId(tpl.dltTemplateId); }}
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-1 sm:py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       {tpl.title}
                     </button>
@@ -308,7 +310,7 @@ export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModa
                 <button
                   type="submit"
                   disabled={isOutboundLocked || sending || (channel !== 'video' && !body.trim())}
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:cursor-not-allowed transition"
+                  className="inline-flex min-h-[44px] sm:min-h-[36px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:cursor-not-allowed transition"
                 >
                   {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : isOutboundLocked ? <Lock className="h-3 w-3" /> : <Send className="h-3 w-3" />}
                   <span>{isOutboundLocked ? 'Locked' : channel === 'video' ? 'Create' : 'Send'}</span>

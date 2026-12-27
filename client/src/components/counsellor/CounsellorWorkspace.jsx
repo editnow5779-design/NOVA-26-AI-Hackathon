@@ -31,6 +31,8 @@ export function CounsellorWorkspace() {
   const [channelFilter, setChannelFilter] = useState('all');
   const [loadingList, setLoadingList] = useState(true);
   const [consentModalOpen, setConsentModalOpen] = useState(false);
+  const [mobilePane, setMobilePane] = useState('queue'); // 'queue' | 'thread' on < md
+  const [profileDrawerOpen, setProfileDrawerOpen] = useState(false); // slide-over sheet on < xl
 
   const selectedIdRef = useRef(null);
   selectedIdRef.current = selectedId;
@@ -80,6 +82,7 @@ export function CounsellorWorkspace() {
       setChannelFilter('all');
       setQuickFilter('all');
       setSelectedId(pendingStudentId);
+      setMobilePane('thread');
       setPendingStudentId(null);
     }
   }, [pendingStudentId, setPendingStudentId]);
@@ -179,6 +182,7 @@ export function CounsellorWorkspace() {
         setChannelFilter('all');
         setSelectedId(id);
       }
+      setMobilePane('thread');
     },
     [selectedId]
   );
@@ -206,8 +210,8 @@ export function CounsellorWorkspace() {
     <div className="relative flex flex-1 flex-col min-h-0 overflow-hidden bg-[#F1F5F9] dark:bg-[#0B0F19]">
       <SecurityWatermark />
 
-      {/* Sleek Clickable KPI Micro-Bar */}
-      <div className="z-20 flex items-center gap-2 overflow-x-auto scroll-thin border-b border-slate-200/90 bg-slate-50/90 px-4 py-2 dark:border-slate-800 dark:bg-[#0E1422]">
+      {/* Sleek Clickable KPI Micro-Bar — 2x2 on phones, single row on sm+ */}
+      <div className="z-20 grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 sm:overflow-x-auto no-scrollbar border-b border-slate-200/90 bg-slate-50/90 px-3 sm:px-4 py-2 dark:border-slate-800 dark:bg-[#0E1422]">
         {microStats.map((stat) => {
           const active = quickFilter === stat.id;
           return (
@@ -215,14 +219,16 @@ export function CounsellorWorkspace() {
               key={stat.id}
               type="button"
               onClick={() => setQuickFilter(active && stat.id !== 'all' ? 'all' : stat.id)}
-              className={`shrink-0 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] transition ${
+              className={`shrink-0 inline-flex items-center justify-between sm:justify-start gap-2 rounded-lg border px-2.5 sm:px-3 py-1.5 text-[11px] transition ${
                 active
                   ? 'border-indigo-300 bg-white font-semibold text-slate-900 shadow-hairline dark:border-indigo-500/60 dark:bg-[#182132] dark:text-white'
-                  : 'border-transparent bg-transparent text-slate-600 hover:bg-white/80 hover:border-slate-200 dark:text-slate-400 dark:hover:bg-[#182132]/60 dark:hover:border-slate-800'
+                  : 'border-slate-200/60 sm:border-transparent bg-white/50 sm:bg-transparent text-slate-600 hover:bg-white/80 hover:border-slate-200 dark:border-slate-800/80 dark:sm:border-transparent dark:bg-[#111827]/40 dark:sm:bg-transparent dark:text-slate-400 dark:hover:bg-[#182132]/60 dark:hover:border-slate-800'
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${stat.dot}`} />
-              <span>{stat.label}</span>
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${stat.dot}`} />
+                <span className="truncate">{stat.label}</span>
+              </span>
               <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {stat.value}
               </span>
@@ -231,8 +237,11 @@ export function CounsellorWorkspace() {
         })}
       </div>
 
-      {/* 3-Pane Workspace */}
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      {/* Responsive 3-Pane Workspace:
+          < md: Queue OR Thread (with ← Leads & Profile sheet)
+          md to < xl: Queue + Thread (with Profile slide-over drawer)
+          xl+: Full 3-pane side-by-side */}
+      <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
         <LeadQueuePane
           students={filteredStudents}
           totalLoaded={students.length}
@@ -244,15 +253,18 @@ export function CounsellorWorkspace() {
           loading={loadingList}
           quickFilter={quickFilter}
           onClearFilter={() => setQuickFilter('all')}
+          className={mobilePane === 'queue' ? 'flex w-full md:flex md:w-64 lg:w-72' : 'hidden md:flex md:w-64 lg:w-72'}
         />
 
-        <main className="flex flex-1 flex-col min-w-0 min-h-0">
+        <main className={`${mobilePane === 'thread' ? 'flex' : 'hidden md:flex'} flex-1 flex-col min-w-0 min-h-0`}>
           <TimelinePane
             student={activeStudent}
             timeline={timeline}
             channelFilter={channelFilter}
             onChannelFilterChange={setChannelFilter}
             onOpenConsentModal={() => setConsentModalOpen(true)}
+            onBackToQueue={() => setMobilePane('queue')}
+            onOpenProfile={() => setProfileDrawerOpen(true)}
           />
           <OmnichannelComposer
             student={activeStudent}
@@ -265,6 +277,8 @@ export function CounsellorWorkspace() {
           student={activeStudent}
           onStudentUpdated={handleStudentUpdated}
           onOpenConsentModal={() => setConsentModalOpen(true)}
+          drawerOpen={profileDrawerOpen}
+          onCloseDrawer={() => setProfileDrawerOpen(false)}
         />
       </div>
 

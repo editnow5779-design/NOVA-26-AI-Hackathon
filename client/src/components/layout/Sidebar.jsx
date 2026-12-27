@@ -16,7 +16,7 @@ import { useSecurity } from '../../context/SecurityContext.jsx';
 import { BrandLogo } from '../shared/BrandLogo.jsx';
 import { ThemeSwitcher } from '../shared/ThemeSwitcher.jsx';
 
-export function Sidebar() {
+export function Sidebar({ mobileOpen = false, onCloseMobile }) {
   const { role, activeView, setActiveView, activeUser, simulatedIp, deviceId, lockout, logout } = useSecurity();
   const [shieldOpen, setShieldOpen] = useState(false);
   const popRef = useRef(null);
@@ -29,6 +29,15 @@ export function Sidebar() {
     document.addEventListener('mousedown', onOut);
     return () => document.removeEventListener('mousedown', onOut);
   }, [shieldOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape') onCloseMobile?.();
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [mobileOpen, onCloseMobile]);
 
   // Strict role-based workspace tabs — never show unauthorized views
   const navByRole = {
@@ -50,31 +59,56 @@ export function Sidebar() {
   const isHealthy = !lockout;
 
   return (
-    <aside className="dpdp-print-hide flex w-60 shrink-0 flex-col border-r border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#111827]">
-      {/* Authentic Brand Header */}
-      <div className="flex h-14 items-center px-4 border-b border-slate-200/90 dark:border-slate-800">
-        <BrandLogo />
-      </div>
+    <>
+      {/* Mobile/Tablet Backdrop Overlay */}
+      {mobileOpen && (
+        <div
+          aria-hidden="true"
+          onClick={onCloseMobile}
+          className="dpdp-print-hide fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[1px] lg:hidden"
+        />
+      )}
 
-      {/* Primary Navigation */}
-      <div className="flex-1 px-3 py-4 space-y-4 overflow-y-auto scroll-thin">
-        <div className="space-y-0.5">
-          <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Workspace
-          </p>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeView === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveView(item.id)}
-                className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition ${
-                  active
-                    ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-500/15 dark:text-indigo-300'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
-                }`}
-              >
+      <aside
+        className={`dpdp-print-hide fixed inset-y-0 left-0 z-50 flex w-72 shrink-0 flex-col border-r border-slate-200/90 bg-white shadow-elevated transition-transform duration-200 ease-out dark:border-slate-800 dark:bg-[#111827] lg:static lg:z-auto lg:w-60 lg:translate-x-0 lg:shadow-none ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        {/* Authentic Brand Header */}
+        <div className="flex h-14 items-center justify-between gap-2 px-4 border-b border-slate-200/90 dark:border-slate-800">
+          <BrandLogo />
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+            className="lg:hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Primary Navigation */}
+        <div className="flex-1 px-3 py-4 space-y-4 overflow-y-auto scroll-thin">
+          <div className="space-y-0.5">
+            <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Workspace
+            </p>
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    setActiveView(item.id);
+                    onCloseMobile?.();
+                  }}
+                  className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition ${
+                    active
+                      ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-500/15 dark:text-indigo-300'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
+                  }`}
+                >
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
                     active
@@ -192,7 +226,10 @@ export function Sidebar() {
           </div>
           <button
             type="button"
-            onClick={logout}
+            onClick={() => {
+              onCloseMobile?.();
+              logout();
+            }}
             title="Sign Out"
             className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition"
           >
@@ -201,5 +238,6 @@ export function Sidebar() {
         </div>
       </div>
     </aside>
+    </>
   );
 }

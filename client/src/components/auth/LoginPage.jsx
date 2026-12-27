@@ -101,9 +101,9 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F1F5F9] dark:bg-[#0B0F19]">
-      {/* Left Brand Showcase Panel */}
-      <div className="relative hidden lg:flex lg:col-span-5 xl:col-span-6 flex-col justify-between bg-gradient-to-br from-[#0F172A] via-[#131C38] to-[#0B232E] px-10 py-8 text-white overflow-hidden">
+    <div className="min-h-[100dvh] w-full flex flex-col lg:grid lg:grid-cols-12 overflow-x-hidden bg-[#F1F5F9] dark:bg-[#0B0F19]">
+      {/* Left Brand Showcase Panel — below sign-in form on mobile/tablet */}
+      <div className="order-2 lg:order-1 relative flex lg:col-span-5 xl:col-span-6 flex-col justify-between bg-gradient-to-br from-[#0F172A] via-[#131C38] to-[#0B232E] p-5 sm:p-8 lg:px-10 lg:py-8 text-white overflow-hidden">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-indigo-500/20 blur-3xl"
@@ -113,23 +113,23 @@ export function LoginPage() {
           className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-teal-500/15 blur-3xl"
         />
 
-        <div className="relative z-10">
+        <div className="relative z-10 hidden lg:block">
           <BrandLogo inverted />
         </div>
 
-        <div className="relative z-10 max-w-lg space-y-5 my-auto py-6">
+        <div className="relative z-10 max-w-lg space-y-4 sm:space-y-5 my-auto py-4 lg:py-6">
           <span className="inline-flex items-center gap-2 rounded-full border border-indigo-400/25 bg-indigo-500/15 px-3 py-1 text-[11px] font-medium text-indigo-200">
             TAWG Admission Workspace
           </span>
 
-          <h1 className="text-3xl xl:text-[34px] font-bold tracking-tight leading-[1.18]">
+          <h1 className="text-2xl sm:text-3xl xl:text-[34px] font-bold tracking-tight leading-[1.18]">
             Unified Admission Counselling Platform
           </h1>
           <p className="text-[13px] leading-relaxed text-slate-300">
             Guide students from first enquiry to university enrollment across Online MBA, MCA, BBA, BCA, and B.Com programs from one secure workspace.
           </p>
 
-          <div className="grid grid-cols-3 gap-3 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1 sm:pt-2">
             {[
               { icon: MessageSquareText, title: 'Omnichannel Desk', sub: 'Calls, WhatsApp, Email, Video & Walk-ins' },
               { icon: Lock, title: 'Protected Privacy', sub: 'Masked contacts & verified office access' },
@@ -151,12 +151,12 @@ export function LoginPage() {
         </div>
 
         {/* Compact Collapsible Workstation Pre-Check Strip */}
-        <div className="relative z-10 rounded-xl border border-white/12 bg-slate-950/45 backdrop-blur-sm overflow-hidden">
+        <div className="relative z-10 mt-2 lg:mt-0 rounded-xl border border-white/12 bg-slate-950/45 backdrop-blur-sm overflow-hidden">
           <button
             type="button"
             onClick={() => setShowPolicyTester((v) => !v)}
             aria-expanded={showPolicyTester}
-            className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[11px] hover:bg-white/[0.03] transition"
+            className="flex w-full items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 text-left text-[11px] hover:bg-white/[0.03] transition"
           >
             <div className="flex items-center gap-2 min-w-0">
               {preCheckOk ? (
@@ -170,7 +170,8 @@ export function LoginPage() {
               </span>
             </div>
             <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-medium text-slate-400">
-              Test access policy
+              <span className="hidden sm:inline">Test access policy</span>
+              <span className="sm:hidden">Policy</span>
               <ChevronDown className={`h-3 w-3 transition-transform ${showPolicyTester ? 'rotate-180' : ''}`} />
             </span>
           </button>
@@ -220,18 +221,21 @@ export function LoginPage() {
         </div>
       </div>
 
-      {/* Right Sign-In Form Panel */}
-      <div className="relative lg:col-span-7 xl:col-span-6 flex min-h-screen flex-col justify-between px-6 py-5 sm:px-10 sm:py-6">
-        <div className="flex items-center justify-between gap-4 shrink-0">
-          <div className="lg:hidden">
+      {/* Right Sign-In Form Panel — rendered first on mobile/tablet */}
+      <div className="order-1 lg:order-2 relative lg:col-span-7 xl:col-span-6 flex lg:min-h-[100dvh] flex-col justify-between p-4 sm:p-8 lg:px-10 lg:py-6">
+        <div className="flex items-center justify-between gap-2 sm:gap-4 shrink-0 min-w-0">
+          <div className="lg:hidden min-w-0 flex-1">
             <BrandLogo />
           </div>
-          <div className="ml-auto w-52">
+          <div className="sm:hidden shrink-0 w-24">
+            <ThemeSwitcher compact />
+          </div>
+          <div className="hidden sm:block ml-auto shrink-0 w-52">
             <ThemeSwitcher />
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-md py-4 space-y-5 my-auto">
+        <div className="mx-auto w-full max-w-md py-5 sm:py-4 space-y-4 sm:space-y-5 my-auto">
           <div className="space-y-1">
             <h2 className="text-[22px] font-bold tracking-tight text-slate-900 dark:text-slate-100">
               Staff Sign In
@@ -293,9 +297,9 @@ export function LoginPage() {
               </div>
             </div>
 
-            <div className="lg:hidden flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] dark:border-slate-700 dark:bg-[#182132]">
-              <span className="text-slate-600 dark:text-slate-300 font-mono">{simulatedIp} • {deviceId}</span>
-              <span className={preCheckOk ? 'text-emerald-600 font-semibold' : 'text-red-600 font-semibold'}>
+            <div className="lg:hidden flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] dark:border-slate-700 dark:bg-[#182132]">
+              <span className="text-slate-600 dark:text-slate-300 font-mono truncate">{simulatedIp} • {deviceId}</span>
+              <span className={`shrink-0 font-semibold ${preCheckOk ? 'text-emerald-600' : 'text-red-600'}`}>
                 {preCheckOk ? 'Verified' : 'Blocked'}
               </span>
             </div>
@@ -303,7 +307,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60 transition"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60 transition"
             >
               {submitting ? (
                 <>

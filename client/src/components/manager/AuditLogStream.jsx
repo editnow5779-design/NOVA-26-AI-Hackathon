@@ -50,7 +50,7 @@ export function AuditLogStream({ logs, total, tamperActive = false, tamperedSeq 
 
   return (
     <div id="audit-log-stream" className="rounded-xl border border-slate-200/90 bg-white shadow-card overflow-hidden dark:border-slate-800 dark:bg-[#111827]">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">Audit Log Chain</h3>
@@ -91,8 +91,8 @@ export function AuditLogStream({ logs, total, tamperActive = false, tamperedSeq 
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2.5 px-5 py-3 border-b border-slate-100 bg-slate-50/60 dark:border-slate-800 dark:bg-[#0E1422]">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className="flex flex-wrap items-center gap-2.5 px-4 sm:px-5 py-3 border-b border-slate-100 bg-slate-50/60 dark:border-slate-800 dark:bg-[#0E1422]">
+        <div className="relative flex-1 min-w-[160px]">
           <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
           <input
             type="text"
@@ -105,14 +105,14 @@ export function AuditLogStream({ logs, total, tamperActive = false, tamperedSeq 
         <select
           value={action}
           onChange={(e) => { setAction(e.target.value); onFilterChange({ q: search, action: e.target.value }); }}
-          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-[#182132] dark:text-slate-200"
+          className="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-[#182132] dark:text-slate-200"
         >
           {ACTION_FILTERS.map((af) => <option key={af} value={af}>{af === 'all' ? 'All actions' : af}</option>)}
         </select>
       </div>
 
       <div className="overflow-x-auto max-h-80 overflow-y-auto scroll-thin">
-        <table className="w-full text-left text-[11px]">
+        <table className="w-full min-w-[740px] text-left text-[11px]">
           <thead className="sticky top-0 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200/80 dark:bg-[#182132] dark:text-slate-400 dark:border-slate-800">
             <tr>
               <th className="px-5 py-2.5">Seq</th>

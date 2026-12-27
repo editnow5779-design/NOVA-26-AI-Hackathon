@@ -48,7 +48,7 @@ export function AllocationRulesPanel({ rules, counsellors, onRulesUpdated }) {
   ];
 
   return (
-    <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-[#111827] space-y-5">
+    <div className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-card dark:border-slate-800 dark:bg-[#111827] space-y-5 min-w-0">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sliders className="h-4 w-4 text-indigo-500" />
@@ -82,15 +82,15 @@ export function AllocationRulesPanel({ rules, counsellors, onRulesUpdated }) {
 
       <div className="rounded-lg border border-slate-200/80 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#182132] space-y-2.5">
         <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Dry-run routing simulator</div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select value={testCourse} onChange={(e) => setTestCourse(e.target.value)} className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
+          <select value={testCourse} onChange={(e) => setTestCourse(e.target.value)} className="w-full sm:w-auto rounded-md border border-slate-200 bg-white px-2.5 py-2 sm:py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200">
             {COURSES.map((c) => <option key={c}>{c}</option>)}
           </select>
-          <select value={testLang} onChange={(e) => setTestLang(e.target.value)} className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200">
+          <select value={testLang} onChange={(e) => setTestLang(e.target.value)} className="w-full sm:w-auto rounded-md border border-slate-200 bg-white px-2.5 py-2 sm:py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200">
             <option value="EN">English (EN)</option>
             <option value="HI">Hindi (HI)</option>
           </select>
-          <button onClick={runDryTest} disabled={testing} className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
+          <button onClick={runDryTest} disabled={testing} className="w-full sm:w-auto inline-flex items-center justify-center gap-1 rounded-md bg-indigo-600 px-3 py-2 sm:py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
             <Play className="h-3 w-3" /> Test route
           </button>
         </div>

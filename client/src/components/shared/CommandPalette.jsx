@@ -115,7 +115,7 @@ export function CommandPalette() {
 
   return (
     <div
-      className="dpdp-print-hide fixed inset-0 z-[70] flex items-start justify-center bg-slate-950/40 backdrop-blur-[2px] pt-[12vh] px-4"
+      className="dpdp-print-hide fixed inset-0 z-[70] flex items-start justify-center bg-slate-950/40 backdrop-blur-[2px] pt-[8vh] sm:pt-[12vh] px-3 sm:px-4"
       onClick={() => setCommandPaletteOpen(false)}
     >
       <div

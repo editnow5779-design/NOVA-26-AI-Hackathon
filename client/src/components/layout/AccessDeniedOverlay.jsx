@@ -51,8 +51,8 @@ export function AccessDeniedOverlay() {
       : `Restore Office LAN & ${primaryTargetDevice}`;
 
   return (
-    <div className="fixed inset-0 top-9 z-40 flex items-center justify-center bg-slate-100/95 dark:bg-[#0B0F19]/95 backdrop-blur-sm p-6">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-elevated dark:border-slate-800 dark:bg-[#111827]">
+    <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-100/95 dark:bg-[#0B0F19]/95 backdrop-blur-sm px-4 pb-6 pt-16 sm:p-6 sm:pt-12">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-8 text-center shadow-elevated dark:border-slate-800 dark:bg-[#111827] my-auto">
         <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-400">
           <ShieldOff className="h-6 w-6" strokeWidth={1.75} />
         </div>
@@ -99,8 +99,8 @@ export function AccessDeniedOverlay() {
 
           {/* Secondary Active Device Picker */}
           {activeDevices.length > 0 && (
-            <div className="flex items-center gap-2 pt-1">
-              <div className="relative flex-1">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+              <div className="relative flex-1 min-w-0">
                 <Laptop className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
                 <select
                   value={selectedSwitch}
@@ -118,7 +118,7 @@ export function AccessDeniedOverlay() {
               <button
                 type="button"
                 onClick={() => restoreAccess('10.24.0.15', selectedSwitch)}
-                className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#182132] dark:text-slate-200 dark:hover:bg-slate-800 transition"
+                className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 sm:py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#182132] dark:text-slate-200 dark:hover:bg-slate-800 transition"
               >
                 Switch Device
               </button>

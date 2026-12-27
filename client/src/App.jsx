@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { SecurityProvider, useSecurity } from './context/SecurityContext.jsx';
 import { LoginPage } from './components/auth/LoginPage.jsx';
@@ -16,6 +16,7 @@ import { ExportBlockedModal } from './components/shared/ExportBlockedModal.jsx';
 
 function EduCrmShell() {
   const { activeView, allowedViews, isAuthenticated } = useSecurity();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   if (!isAuthenticated) {
     return (
@@ -29,12 +30,12 @@ function EduCrmShell() {
   const view = allowedViews.includes(activeView) ? activeView : allowedViews[0];
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F1F5F9] text-slate-900 dark:bg-[#0B0F19] dark:text-slate-100">
+    <div className="flex h-[100dvh] w-full max-w-full flex-col overflow-hidden overflow-x-hidden bg-[#F1F5F9] text-slate-900 dark:bg-[#0B0F19] dark:text-slate-100">
       <SecuritySimulatorBar />
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-        <Sidebar />
+      <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
+        <Sidebar mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} />
         <div className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
-          <Header />
+          <Header onOpenMobileNav={() => setMobileNavOpen(true)} />
           {view === 'counsellor' && <CounsellorWorkspace />}
           {view === 'team_lead' && <TeamLeadView />}
           {view === 'manager_dpo' && <ManagerView />}

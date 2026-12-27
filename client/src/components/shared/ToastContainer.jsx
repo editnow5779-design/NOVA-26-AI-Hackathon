@@ -15,7 +15,7 @@ export function ToastContainer() {
   };
 
   return (
-    <div className="dpdp-print-hide fixed bottom-20 right-5 z-[60] flex w-full max-w-sm flex-col gap-2 pointer-events-none">
+    <div className="dpdp-print-hide fixed bottom-24 sm:bottom-20 left-3 right-3 sm:left-auto sm:right-5 z-[60] flex sm:w-full sm:max-w-sm flex-col gap-2 pointer-events-none">
       {toasts.map((t) => {
         const st = styles[t.type] || styles.info;
         const Icon = st.icon;

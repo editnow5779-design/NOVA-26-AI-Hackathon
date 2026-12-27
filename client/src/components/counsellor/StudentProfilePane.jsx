@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Lock, CheckSquare, Square, UserCheck, BadgeCheck } from 'lucide-react';
+import { ChevronDown, Lock, CheckSquare, Square, UserCheck, BadgeCheck, X } from 'lucide-react';
 import { STAGES } from '../../lib/constants.js';
 import { apiRequest } from '../../lib/api.js';
 import { useSecurity } from '../../context/SecurityContext.jsx';
@@ -35,7 +35,7 @@ function AccordionSection({ title, meta, open, onToggle, children }) {
   );
 }
 
-export function StudentProfilePane({ student, onStudentUpdated, onOpenConsentModal }) {
+export function StudentProfilePane({ student, onStudentUpdated, onOpenConsentModal, drawerOpen = false, onCloseDrawer }) {
   const { pushToast, triggerRefresh } = useSecurity();
   const [debIdInput, setDebIdInput] = useState('');
   const [saving, setSaving] = useState(false);
@@ -50,9 +50,18 @@ export function StudentProfilePane({ student, onStudentUpdated, onOpenConsentMod
     }
   }, [student?.id, student?.deb_id_number]);
 
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape') onCloseDrawer?.();
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [drawerOpen, onCloseDrawer]);
+
   if (!student) {
     return (
-      <aside className="hidden lg:flex w-72 xl:w-80 shrink-0 items-center justify-center border-l border-slate-200/90 bg-white text-xs text-slate-400 dark:border-slate-800 dark:bg-[#111827]">
+      <aside className="hidden xl:flex w-[316px] shrink-0 items-center justify-center border-l border-slate-200/90 bg-white text-xs text-slate-400 dark:border-slate-800 dark:bg-[#111827]">
         Inspector
       </aside>
     );
@@ -155,8 +164,35 @@ export function StudentProfilePane({ student, onStudentUpdated, onOpenConsentMod
   };
 
   return (
-    <aside className="hidden lg:flex w-72 xl:w-[316px] shrink-0 flex-col overflow-y-auto scroll-thin border-l border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#111827]">
-      <AccordionSection title="Identity & Masking" meta={student.language} open={sections.identity} onToggle={() => toggleSection('identity')}>
+    <>
+      {drawerOpen && (
+        <div
+          aria-hidden="true"
+          onClick={onCloseDrawer}
+          className="dpdp-print-hide fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-[1px] xl:hidden"
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 right-0 z-40 flex w-full max-w-[22rem] sm:w-96 shrink-0 flex-col overflow-y-auto scroll-thin border-l border-slate-200/90 bg-white shadow-elevated transition-transform duration-200 ease-out dark:border-slate-800 dark:bg-[#111827] xl:static xl:z-auto xl:w-[316px] xl:max-w-none xl:translate-x-0 xl:shadow-none ${
+          drawerOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        <div className="xl:hidden flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200/90 px-4 dark:border-slate-800">
+          <div className="min-w-0">
+            <div className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">{student.full_name}</div>
+            <div className="truncate text-[10px] text-slate-500 dark:text-slate-400">Student Profile & DEB-ID</div>
+          </div>
+          <button
+            type="button"
+            onClick={onCloseDrawer}
+            aria-label="Close student profile"
+            className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <AccordionSection title="Identity & Masking" meta={student.language} open={sections.identity} onToggle={() => toggleSection('identity')}>
         <div className="pii-protected space-y-2.5 text-xs" onCopy={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
           <div className="flex items-center justify-between">
             <span className="text-slate-500 dark:text-slate-400">Location</span>
@@ -315,5 +351,6 @@ export function StudentProfilePane({ student, onStudentUpdated, onOpenConsentMod
         </div>
       </AccordionSection>
     </aside>
+    </>
   );
 }

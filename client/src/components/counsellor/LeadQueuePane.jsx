@@ -19,11 +19,12 @@ export function LeadQueuePane({
   loading,
   quickFilter,
   onClearFilter,
+  className = 'flex w-full md:w-64 lg:w-72',
 }) {
   const isCounsellor = role === 'counsellor';
 
   return (
-    <section className="flex w-72 shrink-0 flex-col border-r border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#111827]">
+    <section className={`${className} shrink-0 flex-col border-r border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#111827] min-h-0`}>
       <div className="px-3 py-3 border-b border-slate-200/90 dark:border-slate-800 space-y-2">
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" strokeWidth={1.75} />
