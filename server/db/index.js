@@ -11,7 +11,7 @@ function sanitizeParams(params = []) {
   return params.map((v) => (v === undefined ? null : v));
 }
 
-export async function initDb({ reset = false } = {}) {
+export async function initDb({ reset = false, reload = false } = {}) {
   if (!SQL) {
     SQL = await initSqlJs();
   }
@@ -23,6 +23,11 @@ export async function initDb({ reset = false } = {}) {
 
   if (reset && fs.existsSync(CONFIG.DB_PATH)) {
     fs.unlinkSync(CONFIG.DB_PATH);
+    dbInstance = null;
+  }
+
+  if (reload && dbInstance) {
+    dbInstance.close();
     dbInstance = null;
   }
 
