@@ -1,8 +1,8 @@
 # EduCRM — 3-Minute Live Demo Script (`0:00 – 3:00`)
 
 **Preparation (Before Recording / Live Teams Share):**
-1. Run `npm run seed` then `npm run dev` (clean valid chain, 20 seeded leads, 4 under-18 minors).
-2. Open `http://localhost:5173` in Chrome at `100%` zoom, logged in as **Counsellor (`Ananya Sharma`)** on **`Office LAN (10.24.0.15)`** and **`DEV-GGN-01`**.
+1. For local demo: run `npm run seed` then `npm run dev` (clean valid chain, 20 seeded leads, 4 under-18 minors).
+2. Open **`https://nova-26-dakshkorat.vercel.app`** (or `http://localhost:5173` locally) in Chrome at `100%` zoom, sign in as **Counsellor (`ananya@educrm.in` / `EduCRM@2026`)** on **`Office LAN (10.24.0.15)`** and **`DEV-GGN-01`**.
 3. Open **Chrome DevTools → Network** (filter: `Fetch/XHR`) in a compact bottom pane for the first 35 seconds, then collapse it for clean visuals.
 
 ---
@@ -19,7 +19,7 @@
   - **Say:** *"Every phone and email is encrypted at rest with AES-256-GCM. Look at Chrome DevTools — only masked strings (`+91 ••••••4321`) and an opaque `tok_stu_...` token ever leave the server. Copy, selection, and diagonal watermarking protect what's on screen."*
 - **`0:38–0:52` (Office IP & Device Gate):** Collapse DevTools. In the top **Security Simulator Bar**, click **`Home Wi-Fi (49.36.82.11)`** → full-screen **`403 ACCESS DENIED`**. Click **Switch Back**. Optionally switch Device to **`Unregistered Personal Laptop`** → instant **`403`**, then restore **`DEV-GGN-01`**.
   - **Say:** *"Open from home Wi-Fi or a personal laptop? Instant server-side HTTP 403 lockout — logged immediately in our audit chain. And row-level RBAC locks every counsellor strictly to their own queue."*
-- **`0:52–1:05` (Anti-Exfiltration & Print Redaction):** Click **`Export Leads`** in the header → red **`HTTP 403 — Export Blocked!`** toast. Briefly press **`Ctrl+P`** → show `#root` completely hidden behind the red DPDP print-restriction notice (cancel print modal).
+- **`0:52–1:05` (Anti-Exfiltration & Print Redaction):** Click **`Export Leads`** in the header → crimson **`HTTP 403 • BLOCKED_EXPORT`** modal appears confirming the blocked attempt, logged device/IP, and audit entry. Dismiss it and briefly press **`Ctrl+P`** → show `#root` completely hidden behind the red DPDP print-restriction notice (cancel print modal).
   - **Say:** *"Bulk exports return HTTP 403 even for a Manager/DPO, and Ctrl+P redacts every record while logging a `BLOCKED_PRINT` alert."*
 - **`1:05–1:15` (DPDP Sec 9 Minor Guard):** Click **`Diya Sengupta`** (Age 17, Class 12) in the left queue → highlight the amber lock banner and disabled bottom composer buttons.
   - **Say:** *"Under-18 applicants are automatically locked under DPDP Section 9 — both in the UI and with HTTP 403 at the backend gateway — until Verifiable Parental Consent is recorded."*
@@ -37,8 +37,8 @@
 ---
 
 ## `2:00 – 2:35` • Team Lead & Manager / DPO Control Tower *(UI 15% + Ease of Use 15%)*
-- **`2:00–2:12` (Team Lead View):** Switch sidebar role to **`Team Lead`** → show SLA breach alerts, drag or click-move a card on the **5-stage Kanban**, and click **Test Route** in **Auto-Allocation Rules** (`Online MBA` + `HI` → instant rationale!).
-- **`2:12–2:35` (Manager / DPO Tamper Detection Demo):** Switch sidebar role to **`Manager / DPO`** → note `100%` DPDP Compliance Score, Blocked Exfiltration counter (`BLOCKED_EXPORT` + `BLOCKED_PRINT` alerts), and **1-click Device Registry**. Click **`Demo: Simulate DB Tamper`** → red **`BROKEN CHAIN at Seq #3`** banner appears and **Compliance Score drops `100% → 50%`**. Click **`Restore Valid Chain`** → **`VALID CHAIN`** green banner returns and score bounces back to **`100%`**.
+- **`2:00–2:12` (Team Lead View):** Click **Sign Out** in the sidebar footer → on the Login screen use 1-click fill for **Team Lead (`rohan@educrm.in` / `EduCRM@2026`)** and sign in → show SLA breach alerts, drag or click-move a card on the **5-stage Kanban**, and click **Test Route** in **Auto-Allocation Rules** (`Online MBA` + `HI` → instant rationale!).
+- **`2:12–2:35` (Manager / DPO Tamper Detection Demo):** Click **Sign Out** → use 1-click fill for **Manager / DPO (`meera@educrm.in` / `EduCRM@2026`)** and sign in → note `100%` DPDP Compliance Score, Blocked Exfiltration counter (`BLOCKED_EXPORT` + `BLOCKED_PRINT` alerts), and **1-click Device Registry**. Click **`Demo: Simulate DB Tamper`** → red **`BROKEN CHAIN at Seq #3`** banner appears and **Compliance Score drops `100% → 50%`**. Click **`Restore Valid Chain`** → **`VALID CHAIN`** green banner returns and score bounces back to **`100%`**.
 
 ---
 

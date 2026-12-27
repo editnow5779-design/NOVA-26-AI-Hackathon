@@ -7,6 +7,20 @@ India enrolled **4.5 crore** higher-education students in 2023–24 (AISHE), and
 
 ---
 
+## Live Demo
+
+- **Production URL:** [https://nova-26-dakshkorat.vercel.app](https://nova-26-dakshkorat.vercel.app)
+
+### Demo Staff Credentials
+
+| Role | Email | Password | Workspace Access |
+| --- | --- | --- | --- |
+| **Counsellor** | `ananya@educrm.in` | `EduCRM@2026` | Own assigned queue & 7-channel desk only |
+| **Team Lead** | `rohan@educrm.in` | `EduCRM@2026` | 5-stage Kanban, SLA alerts & auto-allocation rules |
+| **Manager / DPO** | `meera@educrm.in` | `EduCRM@2026` | Device registry, SHA-256 audit chain & ₹160/seat calculator |
+
+---
+
 ## Quick Start (3 Commands — Windows, macOS & Linux)
 
 Uses **`sql.js`** (pure WASM SQLite with serialized atomic file persistence and a 100% PostgreSQL-ready schema) so setup requires **zero C++ build tools** on Windows.
@@ -105,4 +119,3 @@ Every run verifies:
 - **One-Page DPDP Security Note:** [docs/SECURITY_NOTE.md](docs/SECURITY_NOTE.md)
 - **Cost-per-Counsellor Sheet:** [docs/COST_PER_USER.md](docs/COST_PER_USER.md) & [docs/cost-per-user.csv](docs/cost-per-user.csv)
 - **3-Minute Live Demo Script:** [docs/DEMO_SCRIPT_3MIN.md](docs/DEMO_SCRIPT_3MIN.md)
-- **Existing Benchmark Sheet:** [docs/COST_SHEET.md](docs/COST_SHEET.md)
