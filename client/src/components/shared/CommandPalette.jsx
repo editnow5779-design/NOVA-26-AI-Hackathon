@@ -44,11 +44,12 @@ export function CommandPalette() {
     }
     setTimeout(() => inputRef.current?.focus(), 10);
     if (!lockout) {
-      apiRequest('/api/students?limit=25', { suppressLockout: true })
+      const lim = role === 'counsellor' ? 25 : 200;
+      apiRequest(`/api/students?limit=${lim}`, { suppressLockout: true })
         .then((res) => setStudents(res.students || []))
         .catch(() => setStudents([]));
     }
-  }, [commandPaletteOpen, lockout]);
+  }, [commandPaletteOpen, lockout, role]);
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();

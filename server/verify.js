@@ -66,11 +66,17 @@ async function runTests() {
   });
   assert(res.status === 403, 'Unregistered device blocked with HTTP 403');
 
-  // 4. Hard limit cap <= 25 + Zero Raw PII
+  // 4. Hard limit cap <= 25 for counsellors; supervisors allowed up to 200 + Zero Raw PII
+  res = await fetch(`${BASE}/api/students?limit=500`, { headers: OFFICE_HEADERS });
+  assert(res.status === 200, 'Authorized counsellor list returns 200');
+  const counsellorListData = await res.json();
+  assert(counsellorListData.meta?.limitCapEnforced === 25 && counsellorListData.students.length <= 25, `Counsellor list cap enforced (${counsellorListData.students.length} <= 25)`);
+  assertNoRawPii(counsellorListData, 'GET /api/students (counsellor)');
+
   res = await fetch(`${BASE}/api/students?limit=500`, { headers: DPO_HEADERS });
   assert(res.status === 200, 'Authorized DPO list returns 200');
   const listData = await res.json();
-  assert(listData.students.length <= 25, `List cap enforced (${listData.students.length} <= 25)`);
+  assert(listData.meta?.limitCapEnforced === 200 && listData.students.length <= 200, `Supervisor list cap allows all leads (${listData.students.length} <= 200)`);
   assertNoRawPii(listData, 'GET /api/students');
 
   // 5. Profile detail + timeline + Zero Raw PII
@@ -131,6 +137,18 @@ async function runTests() {
   const dupData = await res.json();
   assert(res.status === 200 && dupData.deduplicated === true, 'Blind-index HMAC deduplication detected duplicate lead');
   assertNoRawPii(dupData, 'POST /api/simulator/enquiry');
+
+  // 9b. Inbound simulator webhook (regression test for ReferenceError fix)
+  res = await fetch(`${BASE}/api/simulator/inbound`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      student_id: 'stu_1001',
+      channel: 'whatsapp',
+      body: 'Inbound WhatsApp verification ping',
+    }),
+  });
+  assert(res.status === 201, 'POST /api/simulator/inbound returns 201 cleanly');
 
   // 10. Tamper-Evident Audit Chain Integrity Verification
   res = await fetch(`${BASE}/api/audit/verify`, { headers: DPO_HEADERS });

@@ -22,7 +22,7 @@ router.get('/pipeline/board', accessGate, requireRoles('team_lead', 'manager_dpo
             (SELECT COUNT(*) FROM channel_events ce WHERE ce.student_id = s.id) AS event_count
      FROM students s
      LEFT JOIN users u ON u.id = s.assigned_counsellor_id
-     ORDER BY s.sla_due_at ASC`
+     ORDER BY COALESCE(s.last_contacted_at, s.created_at) DESC, s.sla_due_at ASC`
   );
 
   const columns = {};

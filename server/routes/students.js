@@ -115,6 +115,8 @@ export function serializeStudent(row, { includeExtras = false } = {}) {
     deb_id_number: row.deb_id_number || null,
     doc_checklist: checklist,
     last_contacted_at: row.last_contacted_at,
+    last_activity_at: row.last_contacted_at || row.updated_at || row.created_at,
+    stage_updated_at: row.updated_at || row.created_at,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -174,10 +176,12 @@ router.all('/export', accessGate, async (req, res) => {
   });
 });
 
-// List students (Hard server-side cap: limit <= 25)
+// List students (Strict <=25 cap for counsellors; up to 200 for supervisors)
 router.get('/', accessGate, (req, res) => {
-  const rawLimit = Number(req.query.limit || 25);
-  const limit = Math.min(Math.max(Number.isNaN(rawLimit) ? 25 : rawLimit, 1), 25);
+  const isSupervisor = req.auth.role === 'team_lead' || req.auth.role === 'manager_dpo';
+  const maxCap = isSupervisor ? 200 : 25;
+  const rawLimit = Number(req.query.limit || maxCap);
+  const limit = Math.min(Math.max(Number.isNaN(rawLimit) ? maxCap : rawLimit, 1), maxCap);
   const search = String(req.query.q || '').trim().toLowerCase();
   const stage = String(req.query.stage || '').trim();
   const language = String(req.query.language || '').trim();
@@ -223,9 +227,8 @@ router.get('/', accessGate, (req, res) => {
      LEFT JOIN users u ON u.id = s.assigned_counsellor_id
      ${whereSql}
      ORDER BY
-       CASE WHEN s.stage = 'enrolled' THEN 1 ELSE 0 END ASC,
-       s.sla_due_at ASC,
-       s.priority_score DESC
+       COALESCE(s.last_contacted_at, s.created_at) DESC,
+       s.created_at DESC
      LIMIT ?`,
     [...params, limit]
   );
@@ -237,8 +240,9 @@ router.get('/', accessGate, (req, res) => {
     meta: {
       total: Number(countRow?.total || 0),
       returned: rows.length,
-      limitCapEnforced: 25,
+      limitCapEnforced: maxCap,
       requestedLimit: rawLimit,
+      sort: 'last_activity_desc',
     },
   });
 });

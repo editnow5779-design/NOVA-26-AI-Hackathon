@@ -47,6 +47,18 @@ router.get('/stream', async (req, res) => {
     return;
   }
 
+  // On Vercel serverless, return clean JSON without holding open a socket across cold containers.
+  if (CONFIG.IS_VERCEL) {
+    return res.status(200).json({
+      ok: true,
+      mode: 'serverless-sync',
+      userId: verdict.userId,
+      role: verdict.role,
+      deviceId: verdict.deviceId,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
   try {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -58,7 +70,7 @@ router.get('/stream', async (req, res) => {
 
     const handshake = {
       ok: true,
-      mode: CONFIG.IS_VERCEL ? 'serverless-short' : 'persistent',
+      mode: 'persistent',
       userId: verdict.userId,
       role: verdict.role,
       deviceId: verdict.deviceId,
@@ -66,12 +78,6 @@ router.get('/stream', async (req, res) => {
     };
 
     res.write(`event: connected\ndata: ${JSON.stringify(handshake)}\n\n`);
-
-    // On Vercel serverless, send a clean handshake and end gracefully so functions never time out.
-    if (CONFIG.IS_VERCEL) {
-      res.end();
-      return;
-    }
 
     const remove = addSseClient({ res, auth: verdict });
 

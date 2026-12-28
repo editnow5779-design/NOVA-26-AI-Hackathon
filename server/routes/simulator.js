@@ -35,18 +35,18 @@ router.get('/students', accessGate, (req, res) => {
   const isCounsellor = req.auth.role === 'counsellor';
   const rows = isCounsellor
     ? queryAll(
-        `SELECT id, contact_token, full_name, course_interest, language, age, is_minor, parental_consent_status, phone_masked, stage
+        `SELECT id, contact_token, full_name, course_interest, language, age, is_minor, parental_consent_status, phone_masked, stage, last_contacted_at, created_at
          FROM students
          WHERE assigned_counsellor_id = ?
-         ORDER BY updated_at DESC
+         ORDER BY COALESCE(last_contacted_at, created_at) DESC
          LIMIT 25`,
         [req.auth.userId]
       )
     : queryAll(
-        `SELECT id, contact_token, full_name, course_interest, language, age, is_minor, parental_consent_status, phone_masked, stage
+        `SELECT id, contact_token, full_name, course_interest, language, age, is_minor, parental_consent_status, phone_masked, stage, last_contacted_at, created_at
          FROM students
-         ORDER BY updated_at DESC
-         LIMIT 25`
+         ORDER BY COALESCE(last_contacted_at, created_at) DESC
+         LIMIT 200`
       );
   res.json({
     students: rows.map((r) => ({
@@ -60,6 +60,7 @@ router.get('/students', accessGate, (req, res) => {
       parental_consent_status: r.parental_consent_status,
       phone_masked: r.phone_masked,
       stage: r.stage,
+      last_activity_at: r.last_contacted_at || r.created_at,
     })),
   });
 });
@@ -284,12 +285,44 @@ router.post('/enquiry', async (req, res) => {
       phone_masked: maskedPhone,
       email_masked: maskedEmail,
       course_interest,
+      program_level: getProgramLevel(course_interest),
       language: lang,
+      source,
+      city,
+      state,
+      stage: 'new_inquiry',
       age: numericAge,
       is_minor: Boolean(isMinor),
+      dpdp_consent_given: true,
+      dpdp_consent_at: nowIso,
+      dpdp_consent_source: `${source} Form`,
       parental_consent_status: parentalStatus,
-      assigned_counsellor_id: allocation.counsellor?.id,
+      assigned_counsellor_id: allocation.counsellor?.id || 'usr_c_ananya',
       assigned_counsellor_name: allocation.counsellor?.name,
+      priority_score: isMinor ? 92 : 82,
+      sla_due_at: slaDueAt,
+      unread_count: 1,
+      ugc_deb_verified: false,
+      deb_id_number: null,
+      doc_checklist: DEFAULT_CHECKLIST,
+      event_count: 1,
+      last_contacted_at: nowIso,
+      last_activity_at: nowIso,
+      stage_updated_at: nowIso,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    initialEvent: {
+      id: `evt_init_${studentId}`,
+      student_id: studentId,
+      channel: source === 'Walk-in' ? 'walk_in' : source === 'Meta Ad' ? 'whatsapp' : 'web_chat',
+      direction: 'inbound',
+      sender_type: 'student',
+      subject: null,
+      body: introMsg,
+      status: 'received',
+      metadata: { source, is_new_enquiry: true, dpdp_consent_verified: true },
+      created_at: nowIso,
     },
   });
 });
@@ -318,22 +351,7 @@ router.post('/inbound', async (req, res) => {
         source: 'student_simulator',
       },
     });
-    broadcastEvent(
-    'lead_created',
-    {
-      studentId,
-      contact_token: contactToken,
-      full_name: cleanName,
-      course_interest,
-      assigned_counsellor_id: allocation.counsellor?.id || 'usr_c_ananya',
-      is_minor: Boolean(isMinor),
-    },
-    (clientAuth) =>
-      clientAuth.role !== 'counsellor' ||
-      clientAuth.userId === (allocation.counsellor?.id || 'usr_c_ananya')
-  );
-
-  res.status(201).json({ ok: true, event });
+    res.status(201).json({ ok: true, event });
   } catch (err) {
     res.status(err.status || 500).json({ error: err.message });
   }

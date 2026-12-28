@@ -10,6 +10,18 @@ export function formatRelativeTime(iso) {
   return `${days}d ago`;
 }
 
+export function formatQueueTimestamp(iso) {
+  if (!iso) return '';
+  const diffSec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (diffSec < 60) return 'Just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d`;
+}
+
 export function formatClockTime(iso) {
   if (!iso) return '';
   return new Date(iso).toLocaleTimeString('en-IN', {

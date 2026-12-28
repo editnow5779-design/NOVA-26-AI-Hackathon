@@ -8,6 +8,13 @@ import { OmnichannelComposer } from './OmnichannelComposer.jsx';
 import { StudentProfilePane } from './StudentProfilePane.jsx';
 import { ParentalConsentModal } from '../shared/ParentalConsentModal.jsx';
 import { getSlaMeta } from '../../lib/formatters.js';
+import { isLocalhostRuntime } from '../../lib/sessionSync.js';
+
+function getActivityMs(student) {
+  return new Date(
+    student?.last_activity_at || student?.last_contacted_at || student?.updated_at || student?.created_at || 0
+  ).getTime();
+}
 
 export function CounsellorWorkspace() {
   const {
@@ -27,7 +34,11 @@ export function CounsellorWorkspace() {
   const [activeStudent, setActiveStudent] = useState(null);
   const [timeline, setTimeline] = useState([]);
   const [search, setSearch] = useState('');
-  const [quickFilter, setQuickFilter] = useState('all'); // all | overdue | unread | minor
+  const [quickFilter, setQuickFilter] = useState('all'); // all | new_inquiry | overdue | unread | minor
+  const [sortMode, setSortMode] = useState('latest'); // latest | sla | newest
+  const [intentPreset, setIntentPreset] = useState('all'); // all | fresh | hot | needs_reply | minor | ugc
+  const [programFilter, setProgramFilter] = useState('all');
+  const [langFilter, setLangFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
   const [loadingList, setLoadingList] = useState(true);
   const [consentModalOpen, setConsentModalOpen] = useState(false);
@@ -42,7 +53,8 @@ export function CounsellorWorkspace() {
   const loadQueue = useCallback(async () => {
     if (lockout) return;
     try {
-      const params = new URLSearchParams({ limit: '25' });
+      const limit = role === 'counsellor' ? '25' : '200';
+      const params = new URLSearchParams({ limit });
       if (search.trim()) params.set('q', search.trim());
       const res = await apiRequest(`/api/students?${params.toString()}`);
       const list = res.students || [];
@@ -56,7 +68,7 @@ export function CounsellorWorkspace() {
     } finally {
       setLoadingList(false);
     }
-  }, [search, lockout]);
+  }, [search, lockout, role]);
 
   const loadDetail = useCallback(
     async (id) => {
@@ -87,37 +99,15 @@ export function CounsellorWorkspace() {
     }
   }, [pendingStudentId, setPendingStudentId]);
 
-  // Authenticated Real-Time SSE stream with graceful serverless fallback (zero console spam)
+  // Authenticated Real-Time SSE stream on localhost ONLY.
+  // On deployed serverless hosts (Vercel), skip EventSource completely so cold containers never flicker state.
   useEffect(() => {
-    if (lockout) return;
+    if (lockout || !isLocalhostRuntime()) return;
     let es = null;
-    let fallbackTimer = null;
-    let closed = false;
-
-    const startFallbackRefresh = () => {
-      if (fallbackTimer || closed) return;
-      fallbackTimer = setInterval(() => {
-        loadQueue();
-        if (selectedIdRef.current) {
-          loadDetail(selectedIdRef.current);
-        }
-      }, 15000);
-    };
 
     try {
       const qs = new URLSearchParams({ ip: simulatedIp, deviceId, role, userId: activeUser.userId });
       es = new EventSource(`/api/events/stream?${qs.toString()}`);
-
-      es.addEventListener('connected', (msg) => {
-        try {
-          const data = JSON.parse(msg.data);
-          // Serverless deployments close SSE after handshake; rely cleanly on action refresh + gentle fallback
-          if (data?.mode === 'serverless-short') {
-            es.close();
-            startFallbackRefresh();
-          }
-        } catch {}
-      });
 
       es.addEventListener('channel_event', (msg) => {
         try {
@@ -137,7 +127,12 @@ export function CounsellorWorkspace() {
       es.addEventListener('lead_created', (msg) => {
         try {
           const data = JSON.parse(msg.data);
-          pushToast({ type: data.is_minor ? 'warning' : 'info', title: 'New lead assigned', message: `${data.full_name} (${data.course_interest})`, duration: 3600 });
+          pushToast({
+            type: data.is_minor ? 'warning' : 'info',
+            title: 'New lead assigned',
+            message: `${data.full_name} (${data.course_interest})`,
+            duration: 3600,
+          });
           loadQueue();
         } catch {}
       });
@@ -147,34 +142,68 @@ export function CounsellorWorkspace() {
           es.close();
           es = null;
         }
-        startFallbackRefresh();
       };
-    } catch {
-      startFallbackRefresh();
-    }
+    } catch {}
 
     return () => {
-      closed = true;
       if (es) es.close();
-      if (fallbackTimer) clearInterval(fallbackTimer);
     };
-  }, [lockout, simulatedIp, deviceId, role, activeUser.userId, loadQueue, loadDetail, pushToast]);
+  }, [lockout, simulatedIp, deviceId, role, activeUser.userId, loadQueue, pushToast]);
 
   // Live KPI Micro-Bar stats
   const counts = useMemo(() => {
     const active = students.filter((s) => s.stage !== 'enrolled').length;
+    const newInquiries = students.filter((s) => s.stage === 'new_inquiry').length;
     const overdue = students.filter((s) => getSlaMeta(s.sla_due_at, s.stage).breached).length;
     const unread = students.filter((s) => Number(s.unread_count) > 0).length;
     const minors = students.filter((s) => s.is_minor && s.parental_consent_status !== 'verified').length;
-    return { active, overdue, unread, minors };
+    return { active, newInquiries, overdue, unread, minors };
   }, [students]);
 
   const filteredStudents = useMemo(() => {
-    if (quickFilter === 'overdue') return students.filter((s) => getSlaMeta(s.sla_due_at, s.stage).breached);
-    if (quickFilter === 'unread') return students.filter((s) => Number(s.unread_count) > 0);
-    if (quickFilter === 'minor') return students.filter((s) => s.is_minor && s.parental_consent_status !== 'verified');
-    return students;
-  }, [students, quickFilter]);
+    let list = [...students];
+
+    // Top KPI micro-bar filter
+    if (quickFilter === 'new_inquiry') list = list.filter((s) => s.stage === 'new_inquiry');
+    else if (quickFilter === 'overdue') list = list.filter((s) => getSlaMeta(s.sla_due_at, s.stage).breached);
+    else if (quickFilter === 'unread') list = list.filter((s) => Number(s.unread_count) > 0);
+    else if (quickFilter === 'minor') list = list.filter((s) => s.is_minor && s.parental_consent_status !== 'verified');
+
+    // Smart Intent Preset chip
+    if (intentPreset === 'fresh') list = list.filter((s) => s.stage === 'new_inquiry');
+    else if (intentPreset === 'hot') {
+      list = list.filter((s) => s.stage === 'ugc_deb_shortlisted' || s.stage === 'portal_applied_deb_id');
+    } else if (intentPreset === 'needs_reply') list = list.filter((s) => Number(s.unread_count) > 0);
+    else if (intentPreset === 'minor') list = list.filter((s) => s.is_minor);
+    else if (intentPreset === 'ugc') list = list.filter((s) => s.ugc_deb_verified);
+
+    // Compact facet dropdowns
+    if (programFilter !== 'all') list = list.filter((s) => s.course_interest === programFilter);
+    if (langFilter !== 'all') list = list.filter((s) => s.language === langFilter);
+
+    // Sorting mode (default: WhatsApp-style latest activity first)
+    if (sortMode === 'latest') {
+      list.sort((a, b) => getActivityMs(b) - getActivityMs(a));
+    } else if (sortMode === 'newest') {
+      list.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+    } else if (sortMode === 'sla') {
+      list.sort((a, b) => {
+        if (a.stage === 'enrolled' && b.stage !== 'enrolled') return 1;
+        if (b.stage === 'enrolled' && a.stage !== 'enrolled') return -1;
+        return new Date(a.sla_due_at || 0).getTime() - new Date(b.sla_due_at || 0).getTime();
+      });
+    }
+
+    return list;
+  }, [students, quickFilter, intentPreset, programFilter, langFilter, sortMode]);
+
+  const handleClearAllFilters = useCallback(() => {
+    setQuickFilter('all');
+    setIntentPreset('all');
+    setProgramFilter('all');
+    setLangFilter('all');
+    setSortMode('latest');
+  }, []);
 
   const handleSelectStudent = useCallback(
     (id) => {
@@ -191,6 +220,14 @@ export function CounsellorWorkspace() {
     if (channelFilter === 'all' || channelFilter === evt.channel) {
       setTimeline((prev) => (prev.some((e) => e.id === evt.id) ? prev : [...prev, evt]));
     }
+    const iso = evt.created_at || new Date().toISOString();
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === evt.student_id
+          ? { ...s, last_activity_at: iso, last_contacted_at: iso, unread_count: 0, event_count: Number(s.event_count || 0) + 1 }
+          : s
+      )
+    );
     loadQueue();
   };
 
@@ -201,6 +238,7 @@ export function CounsellorWorkspace() {
 
   const microStats = [
     { id: 'all', label: role === 'counsellor' ? 'My Active Leads' : 'Team Active Leads', value: counts.active, dot: 'bg-indigo-500' },
+    { id: 'new_inquiry', label: 'New Inquiry', value: counts.newInquiries, dot: 'bg-teal-500' },
     { id: 'overdue', label: 'SLA Overdue', value: counts.overdue, dot: 'bg-red-500' },
     { id: 'unread', label: 'Unread Inbound', value: counts.unread, dot: 'bg-emerald-500' },
     { id: 'minor', label: 'DPDP Minor Locks', value: counts.minors, dot: 'bg-amber-500' },
@@ -252,7 +290,15 @@ export function CounsellorWorkspace() {
           role={role}
           loading={loadingList}
           quickFilter={quickFilter}
-          onClearFilter={() => setQuickFilter('all')}
+          sortMode={sortMode}
+          onSortModeChange={setSortMode}
+          intentPreset={intentPreset}
+          onIntentPresetChange={setIntentPreset}
+          programFilter={programFilter}
+          onProgramFilterChange={setProgramFilter}
+          langFilter={langFilter}
+          onLangFilterChange={setLangFilter}
+          onClearFilter={handleClearAllFilters}
           className={mobilePane === 'queue' ? 'flex w-full md:flex md:w-64 lg:w-72' : 'hidden md:flex md:w-64 lg:w-72'}
         />
 

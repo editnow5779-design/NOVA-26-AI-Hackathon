@@ -2,6 +2,7 @@ import React from 'react';
 import { Lock, Smartphone, Search, Menu } from 'lucide-react';
 import { useSecurity } from '../../context/SecurityContext.jsx';
 import { SecuritySimulatorPill } from './SecuritySimulatorBar.jsx';
+import { isLocalhostRuntime } from '../../lib/sessionSync.js';
 
 const HEADER_INFO = {
   counsellor: {
@@ -47,7 +48,7 @@ export function Header({ onOpenMobileNav }) {
             </h1>
             <span className="hidden xl:inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Live SSE
+              {isLocalhostRuntime() ? 'Live SSE' : 'Live Sync'}
             </span>
           </div>
           <p className="hidden md:block truncate text-[11px] text-slate-500 dark:text-slate-400">

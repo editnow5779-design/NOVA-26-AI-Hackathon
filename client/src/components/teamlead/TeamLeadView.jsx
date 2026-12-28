@@ -8,6 +8,8 @@ import { SecurityWatermark } from '../layout/SecurityWatermark.jsx';
 import { PipelineKanban } from './PipelineKanban.jsx';
 import { AllocationRulesPanel } from './AllocationRulesPanel.jsx';
 import { getSlaMeta } from '../../lib/formatters.js';
+import { STAGES } from '../../lib/constants.js';
+import { recordKanbanMove } from '../../lib/sessionSync.js';
 
 export function TeamLeadView() {
   const { refreshTick, lockout, pushToast, triggerRefresh } = useSecurity();
@@ -37,14 +39,94 @@ export function TeamLeadView() {
 
   useEffect(() => { loadAll(); }, [loadAll, refreshTick]);
 
-  const handleMoveStage = async (studentId, nextStage) => {
+  const handleMoveStage = async (studentId, nextStage, targetIndex = 0) => {
+    // Locate current card & compute exact optimistic target snapshot
+    let movedCard = null;
+    let sourceStage = null;
+    const prevColumns = columns;
+
+    for (const st of STAGES) {
+      const found = (columns[st.id] || []).find((c) => c.id === studentId);
+      if (found) {
+        movedCard = found;
+        sourceStage = st.id;
+        break;
+      }
+    }
+    if (!movedCard) return;
+
+    // Client-side Minor Guard check before optimistic cross-stage move
+    const isMinorPending = movedCard.is_minor && movedCard.parental_consent_status !== 'verified';
+    if (
+      isMinorPending &&
+      sourceStage !== nextStage &&
+      (nextStage === 'portal_applied_deb_id' || nextStage === 'enrolled')
+    ) {
+      pushToast({
+        type: 'warning',
+        title: 'DPDP Minor Guard',
+        message: `Verify parental consent before moving ${movedCard.full_name} to this stage.`,
+      });
+      return;
+    }
+
+    // Build exact next columns with adjusted index when reordering within same column
+    const nextColumns = {};
+    let insertIdx = Math.max(0, targetIndex);
+    if (sourceStage === nextStage) {
+      const oldIdx = (columns[sourceStage] || []).findIndex((c) => c.id === studentId);
+      if (oldIdx !== -1 && oldIdx < targetIndex) {
+        insertIdx = Math.max(0, targetIndex - 1);
+      }
+    }
+
+    for (const st of STAGES) {
+      const list = (columns[st.id] || []).filter((c) => c.id !== studentId);
+      if (st.id === nextStage) {
+        const clamped = Math.max(0, Math.min(insertIdx, list.length));
+        list.splice(clamped, 0, {
+          ...movedCard,
+          stage: nextStage,
+          stage_updated_at: new Date().toISOString(),
+        });
+      }
+      nextColumns[st.id] = list;
+    }
+
+    // 1. Optimistic immediate update + persist exact order in sessionSync
+    setColumns(nextColumns);
+    recordKanbanMove(studentId, nextStage, insertIdx, nextColumns);
+
+    // Pure same-column reorder: persisted cleanly in sessionSync without unnecessary backend PATCH
+    if (sourceStage === nextStage) {
+      return;
+    }
+
+    // 2. Persist stage transition to backend
     try {
-      await apiRequest(`/api/students/${studentId}/stage`, { method: 'PATCH', body: { stage: nextStage } });
-      pushToast({ type: 'success', title: 'Stage updated', message: 'Audit-logged.', duration: 2200 });
-      loadAll();
+      await apiRequest(`/api/students/${studentId}/stage`, {
+        method: 'PATCH',
+        body: { stage: nextStage, stage_updated_at: new Date().toISOString() },
+      });
+      pushToast({
+        type: 'success',
+        title: 'Stage updated',
+        message: `${movedCard.full_name} → ${STAGES.find((s) => s.id === nextStage)?.short}`,
+        duration: 2200,
+      });
       triggerRefresh();
     } catch (err) {
-      pushToast({ type: err.code === 'MINOR_CONSENT_REQUIRED' ? 'warning' : 'danger', title: err.code === 'MINOR_CONSENT_REQUIRED' ? 'DPDP Minor Guard' : 'Move failed', message: err.message });
+      // Revert ONLY on genuine policy/security denial (403)
+      if (err.status === 403) {
+        const revertIdx = Math.max(0, (prevColumns[sourceStage] || []).findIndex((c) => c.id === studentId));
+        recordKanbanMove(studentId, sourceStage, revertIdx, prevColumns);
+        setColumns(prevColumns);
+        pushToast({
+          type: err.code === 'MINOR_CONSENT_REQUIRED' ? 'warning' : 'danger',
+          title: err.code === 'MINOR_CONSENT_REQUIRED' ? 'DPDP Minor Guard' : 'Move blocked',
+          message: err.message,
+        });
+      }
     }
   };
 
