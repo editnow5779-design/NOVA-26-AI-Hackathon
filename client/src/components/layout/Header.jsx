@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, Smartphone, Search, Menu } from 'lucide-react';
+import { Lock, Smartphone, Search, Menu, Compass } from 'lucide-react';
 import { useSecurity } from '../../context/SecurityContext.jsx';
 import { SecuritySimulatorPill } from './SecuritySimulatorBar.jsx';
 import { isLocalhostRuntime } from '../../lib/sessionSync.js';
@@ -20,7 +20,15 @@ const HEADER_INFO = {
 };
 
 export function Header({ onOpenMobileNav }) {
-  const { role, activeView, setStudentDrawerOpen, attemptBlockedExport, setCommandPaletteOpen } = useSecurity();
+  const {
+    role,
+    activeView,
+    setStudentDrawerOpen,
+    attemptBlockedExport,
+    setCommandPaletteOpen,
+    demoTourOpen,
+    setDemoTourOpen,
+  } = useSecurity();
   const info =
     role === 'team_lead' && activeView === 'counsellor'
       ? {
@@ -76,6 +84,22 @@ export function Header({ onOpenMobileNav }) {
         <SecuritySimulatorPill />
 
         <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 hidden sm:block" />
+
+        {/* Interactive Judge Tour */}
+        <button
+          type="button"
+          onClick={() => setDemoTourOpen(!demoTourOpen)}
+          title="Open 7-Step Interactive Demo Tour"
+          aria-label="Open Demo Tour"
+          className={`hidden md:inline-flex shrink-0 h-8 sm:h-auto items-center justify-center gap-1 rounded-lg border px-2 sm:py-1.5 text-[11px] font-semibold transition whitespace-nowrap ${
+            demoTourOpen
+              ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300'
+              : 'border-slate-200/90 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-[#182132] dark:text-slate-300 dark:hover:bg-slate-800'
+          }`}
+        >
+          <Compass className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <span className="hidden xl:inline">Tour</span>
+        </button>
 
         {/* Unmistakable Export Leads DLP Trap */}
         <button

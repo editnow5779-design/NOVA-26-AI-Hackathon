@@ -80,3 +80,175 @@ export function generateCopilotDraft({ student, channel = 'whatsapp', recentEven
     },
   };
 }
+
+/**
+ * Zero-PII AI Counsellor Intelligence:
+ * Scores lead conversion intent (0-100), recommends the next-best action,
+ * and summarizes recent sanitized thread context without exposing raw PII.
+ */
+export function generateLeadInsights({ student, recentEvents = [] }) {
+  const course = student.course_interest || 'Online MBA';
+  const stage = student.stage || 'new_inquiry';
+  const lang = student.language === 'HI' ? 'HI' : 'EN';
+  const isMinorPending = Number(student.is_minor) === 1 && student.parental_consent_status !== 'verified';
+  const consentWithdrawn = Number(student.dpdp_consent_given) === 0;
+  const unreadCount = Number(student.unread_count || 0);
+  const ugcVerified = Boolean(Number(student.ugc_deb_verified));
+  const hasDebId = Boolean(student.deb_id_number);
+
+  let checklist = {};
+  try {
+    checklist = JSON.parse(student.doc_checklist_json || '{}');
+  } catch {
+    checklist = {};
+  }
+  const checkKeys = ['ugc_shortlist', 'abc_id', 'deb_id', 'academic_docs', 'photo_id', 'fee_emi_ack'];
+  const completedChecks = checkKeys.filter((k) => Boolean(checklist[k])).length;
+
+  const inboundMsgs = recentEvents.filter((e) => e.direction === 'inbound');
+  const latestInbound = inboundMsgs[0]?.body || '';
+  const channelSet = new Set(recentEvents.map((e) => e.channel));
+
+  // Compute deterministic intent score (0-100)
+  let score = 38;
+  const factors = [];
+
+  if (stage === 'enrolled') {
+    score = 100;
+    factors.push('Already enrolled & confirmed');
+  } else {
+    const stageBoost = {
+      new_inquiry: 12,
+      counselling_call: 22,
+      ugc_deb_shortlisted: 34,
+      portal_applied_deb_id: 44,
+    };
+    score += stageBoost[stage] || 10;
+    if (stage === 'portal_applied_deb_id') factors.push('Active portal / DEB-ID stage');
+    else if (stage === 'ugc_deb_shortlisted') factors.push('University shortlisted');
+
+    if (unreadCount > 0) {
+      score += 10;
+      factors.push(`${unreadCount} unread student repl${unreadCount > 1 ? 'ies' : 'y'}`);
+    }
+    if (ugcVerified) {
+      score += 8;
+      factors.push('UGC-DEB eligibility verified');
+    }
+    if (hasDebId) {
+      score += 10;
+      factors.push('DEB-ID generated');
+    }
+    if (completedChecks >= 3) {
+      score += 6;
+      factors.push(`${completedChecks}/6 docs completed`);
+    }
+    if (/fee|emi|cost|scholarship|join|enroll|admission|deb/i.test(latestInbound)) {
+      score += 8;
+      factors.push('High-intent fee/admission query');
+    }
+    if (channelSet.size >= 3) {
+      score += 5;
+      factors.push(`Engaged across ${channelSet.size} channels`);
+    }
+    score = Math.min(98, Math.max(15, score));
+  }
+
+  let tier = 'Warm Lead';
+  let nextBestAction = {
+    label: 'Send WhatsApp Brochure',
+    description: `Share curated UGC-DEB approved ${course} brochure in ${lang === 'HI' ? 'Hindi' : 'English'}.`,
+    actionType: 'wa_brochure',
+    channel: 'whatsapp',
+  };
+
+  if (consentWithdrawn) {
+    score = 0;
+    tier = 'Consent Withdrawn';
+    nextBestAction = {
+      label: 'Outreach Halted (DPDP)',
+      description: 'Student withdrew consent. Re-obtain verifiable opt-in before contacting.',
+      actionType: 'consent_hold',
+      channel: null,
+    };
+    factors.length = 0;
+    factors.push('DPDP consent withdrawn by applicant');
+  } else if (isMinorPending) {
+    tier = 'Compliance Hold';
+    nextBestAction = {
+      label: 'Verify Parental Consent',
+      description: `DPDP Sec. 9 lock active (Age ${student.age}). Capture Rule 10 verifiable guardian consent first.`,
+      actionType: 'verify_consent',
+      channel: null,
+    };
+    factors.unshift('Under-18 minor lock active');
+  } else if (stage === 'enrolled') {
+    tier = 'Enrolled';
+    nextBestAction = {
+      label: 'Send Welcome Onboarding',
+      description: `Share ${course} LMS orientation checklist via Email or WhatsApp.`,
+      actionType: 'wa_brochure',
+      channel: 'email',
+    };
+  } else if (/fee|emi|cost|scholarship/i.test(latestInbound)) {
+    tier = score >= 75 ? 'High Intent' : 'Warm Lead';
+    nextBestAction = {
+      label: 'Share Fee & EMI Breakdown',
+      description: `Student asked about pricing — send zero-cost EMI sheet on WhatsApp (${lang}).`,
+      actionType: 'wa_emi',
+      channel: 'whatsapp',
+    };
+  } else if (stage === 'ugc_deb_shortlisted' || (stage === 'portal_applied_deb_id' && !hasDebId)) {
+    tier = 'High Intent';
+    nextBestAction = {
+      label: 'Send DEB-ID Guide',
+      description: 'Guide applicant through 3-step DigiLocker ABC ID & DEB-ID portal verification.',
+      actionType: 'deb_id_guide',
+      channel: 'whatsapp',
+    };
+  } else if (stage === 'new_inquiry') {
+    tier = score >= 72 ? 'High Intent' : 'Warm Lead';
+    nextBestAction = {
+      label: 'Start SIP Discovery Call',
+      description: `Place masked office-bridge call to confirm ${course} goals and batch timing.`,
+      actionType: 'call_bridge',
+      channel: 'call',
+    };
+  } else if (score >= 78) {
+    tier = 'High Intent';
+    nextBestAction = {
+      label: 'Schedule Jitsi Video Room',
+      description: 'Offer a 15-min live screen-share (invite parent if helpful) to close enrollment.',
+      actionType: 'video_session',
+      channel: 'video',
+    };
+  } else if (score < 55) {
+    tier = 'Needs Nurturing';
+  }
+
+  // Build concise zero-PII thread summary
+  const summary =
+    recentEvents.length === 0
+      ? `Fresh ${course} lead (${lang}). No touchpoints recorded yet.`
+      : `Active across ${channelSet.size} channel${channelSet.size > 1 ? 's' : ''} (${recentEvents.length} recent events). ${
+          latestInbound
+            ? `Latest student query mentions ${
+                /fee|emi|cost/i.test(latestInbound)
+                  ? 'fees & EMI options'
+                  : /deb|ugc|valid|govt/i.test(latestInbound)
+                  ? 'UGC-DEB validity / DEB-ID'
+                  : 'course details & next steps'
+              }.`
+            : 'Awaiting next student reply.'
+        } ${completedChecks}/6 admission documents verified.`;
+
+  return {
+    score,
+    tier,
+    factors: factors.slice(0, 4),
+    nextBestAction,
+    summary,
+    piiFree: true,
+    generatedAt: new Date().toISOString(),
+  };
+}

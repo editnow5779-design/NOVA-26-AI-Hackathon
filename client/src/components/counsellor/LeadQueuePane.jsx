@@ -162,7 +162,9 @@ export function LeadQueuePane({
               </div>
               <div className="flex flex-wrap gap-1">
                 {INTENT_PRESETS.map((p) => {
-                  const active = intentPreset === p.id;
+                  const active =
+                    intentPreset === p.id ||
+                    (p.id === 'fresh' && quickFilter === 'new_inquiry');
                   return (
                     <button
                       key={p.id}

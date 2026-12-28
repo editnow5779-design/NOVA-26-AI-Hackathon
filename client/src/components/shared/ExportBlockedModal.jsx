@@ -29,6 +29,7 @@ export function ExportBlockedModal() {
           <button
             type="button"
             onClick={() => setExportBlockedModal(null)}
+            aria-label="Close export blocked modal"
             className="rounded-md p-1 text-red-600/70 hover:bg-red-100 hover:text-red-800 dark:text-red-300/70 dark:hover:bg-red-900/40"
           >
             <X className="h-4 w-4" />

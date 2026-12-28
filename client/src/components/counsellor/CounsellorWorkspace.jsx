@@ -7,6 +7,7 @@ import { TimelinePane } from './TimelinePane.jsx';
 import { OmnichannelComposer } from './OmnichannelComposer.jsx';
 import { StudentProfilePane } from './StudentProfilePane.jsx';
 import { ParentalConsentModal } from '../shared/ParentalConsentModal.jsx';
+import { ConsentWithdrawalModal } from '../shared/ConsentWithdrawalModal.jsx';
 import { getSlaMeta } from '../../lib/formatters.js';
 import { isLocalhostRuntime } from '../../lib/sessionSync.js';
 
@@ -42,6 +43,9 @@ export function CounsellorWorkspace() {
   const [channelFilter, setChannelFilter] = useState('all');
   const [loadingList, setLoadingList] = useState(true);
   const [consentModalOpen, setConsentModalOpen] = useState(false);
+  const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
+  const [insights, setInsights] = useState(null);
+  const [composerPrefill, setComposerPrefill] = useState(null);
   const [mobilePane, setMobilePane] = useState('queue'); // 'queue' | 'thread' on < md
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false); // slide-over sheet on < xl
 
@@ -88,6 +92,29 @@ export function CounsellorWorkspace() {
 
   useEffect(() => { loadQueue(); }, [search, refreshTick, loadQueue]);
   useEffect(() => { if (selectedId) loadDetail(selectedId); }, [selectedId, channelFilter, loadDetail]);
+
+  // Zero-PII AI Co-Pilot Insights fetch when student or timeline updates
+  useEffect(() => {
+    if (!selectedId || lockout) {
+      setInsights(null);
+      return;
+    }
+    let active = true;
+    apiRequest('/api/gateway/insights', {
+      method: 'POST',
+      body: { student_id: selectedId },
+      suppressLockout: true,
+    })
+      .then((res) => {
+        if (active) setInsights(res);
+      })
+      .catch(() => {
+        if (active) setInsights(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedId, activeStudent?.stage, activeStudent?.dpdp_consent_given, activeStudent?.parental_consent_status, timeline.length, lockout]);
 
   useEffect(() => {
     if (pendingStudentId) {
@@ -305,6 +332,7 @@ export function CounsellorWorkspace() {
         <main className={`${mobilePane === 'thread' ? 'flex' : 'hidden md:flex'} flex-1 flex-col min-w-0 min-h-0`}>
           <TimelinePane
             student={activeStudent}
+            insights={insights}
             timeline={timeline}
             channelFilter={channelFilter}
             onChannelFilterChange={setChannelFilter}
@@ -316,13 +344,26 @@ export function CounsellorWorkspace() {
             student={activeStudent}
             onEventCreated={handleEventCreated}
             onOpenConsentModal={() => setConsentModalOpen(true)}
+            prefillAction={composerPrefill}
+            onPrefillConsumed={() => setComposerPrefill(null)}
           />
         </main>
 
         <StudentProfilePane
           student={activeStudent}
+          insights={insights}
           onStudentUpdated={handleStudentUpdated}
           onOpenConsentModal={() => setConsentModalOpen(true)}
+          onOpenWithdrawModal={() => setWithdrawModalOpen(true)}
+          onNextBestAction={(action) => {
+            if (action.actionType === 'verify_consent') {
+              setConsentModalOpen(true);
+            } else {
+              setComposerPrefill(action);
+              setMobilePane('thread');
+              setProfileDrawerOpen(false);
+            }
+          }}
           drawerOpen={profileDrawerOpen}
           onCloseDrawer={() => setProfileDrawerOpen(false)}
         />
@@ -333,6 +374,14 @@ export function CounsellorWorkspace() {
           student={activeStudent}
           onClose={() => setConsentModalOpen(false)}
           onVerified={(updated) => handleStudentUpdated(updated)}
+        />
+      )}
+
+      {withdrawModalOpen && activeStudent && (
+        <ConsentWithdrawalModal
+          student={activeStudent}
+          onClose={() => setWithdrawModalOpen(false)}
+          onUpdated={(updated) => handleStudentUpdated(updated)}
         />
       )}
     </div>

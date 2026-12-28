@@ -399,7 +399,9 @@ export function mergeSimulatorStudents(serverData, { role, userId } = {}) {
   }
   let list = Array.from(map.values());
   if (role === 'counsellor' && userId) {
-    list = list.filter((s) => s.assigned_counsellor_id === userId);
+    list = list.filter(
+      (s) => !s.assigned_counsellor_id || s.assigned_counsellor_id === userId
+    );
   }
   list.sort((a, b) => activityTime(b) - activityTime(a));
   return { students: list };

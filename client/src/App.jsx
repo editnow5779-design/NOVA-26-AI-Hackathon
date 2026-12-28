@@ -10,18 +10,21 @@ import { CounsellorWorkspace } from './components/counsellor/CounsellorWorkspace
 import { TeamLeadView } from './components/teamlead/TeamLeadView.jsx';
 import { ManagerView } from './components/manager/ManagerView.jsx';
 import { StudentSimulatorDrawer } from './components/simulator/StudentSimulatorDrawer.jsx';
+import { StudentPortalModal } from './components/portal/StudentPortalModal.jsx';
+import { DemoTourModal } from './components/shared/DemoTourModal.jsx';
 import { ToastContainer } from './components/shared/ToastContainer.jsx';
 import { CommandPalette } from './components/shared/CommandPalette.jsx';
 import { ExportBlockedModal } from './components/shared/ExportBlockedModal.jsx';
 
 function EduCrmShell() {
-  const { activeView, allowedViews, isAuthenticated } = useSecurity();
+  const { activeView, allowedViews, isAuthenticated, studentPortalOpen, setStudentPortalOpen } = useSecurity();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   if (!isAuthenticated) {
     return (
       <>
         <LoginPage />
+        <StudentPortalModal open={studentPortalOpen} onClose={() => setStudentPortalOpen(false)} />
         <ToastContainer />
       </>
     );
@@ -44,6 +47,8 @@ function EduCrmShell() {
       <AccessDeniedOverlay />
       <ExportBlockedModal />
       <StudentSimulatorDrawer />
+      <StudentPortalModal open={studentPortalOpen} onClose={() => setStudentPortalOpen(false)} />
+      <DemoTourModal />
       <CommandPalette />
       <ToastContainer />
     </div>

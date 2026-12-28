@@ -12,6 +12,8 @@ import {
   MessageSquareText,
   Lock,
   BadgeCheck,
+  GraduationCap,
+  RotateCcw,
 } from 'lucide-react';
 import { useSecurity } from '../../context/SecurityContext.jsx';
 import { BrandLogo } from '../shared/BrandLogo.jsx';
@@ -46,7 +48,7 @@ const TEST_ACCOUNTS = [
 ];
 
 export function LoginPage() {
-  const { login, simulatedIp, setSimulatedIp, deviceId, setDeviceId } = useSecurity();
+  const { login, simulatedIp, setSimulatedIp, deviceId, setDeviceId, setStudentPortalOpen } = useSecurity();
 
   const [email, setEmail] = useState('ananya@educrm.in');
   const [password, setPassword] = useState('EduCRM@2026');
@@ -75,6 +77,8 @@ export function LoginPage() {
   }, [simulatedIp, deviceId]);
 
   const preCheckOk = Boolean(verdict?.allowed);
+  const netBlocked = verdict?.code === 'NETWORK_DENIED';
+  const devBlocked = verdict?.code === 'DEVICE_DENIED' || verdict?.code === 'DEVICE_REVOKED';
   const matchedNet = NETWORK_OPTIONS.find((n) => n.ip === simulatedIp);
   const networkName = matchedNet?.short || 'Office LAN';
 
@@ -177,7 +181,24 @@ export function LoginPage() {
           </button>
 
           {showPolicyTester && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 border-t border-white/10 px-4 py-3 text-[11px]">
+            <div className="space-y-2.5 border-t border-white/10 px-4 py-3 text-[11px]">
+              {/* Live 3-pill Security Pre-Check */}
+              <div className="flex flex-wrap gap-1.5">
+                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${netBlocked ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${netBlocked ? 'bg-red-400' : 'bg-emerald-400'}`} />
+                  Office Network: {netBlocked ? 'Blocked' : 'Passed'}
+                </span>
+                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${devBlocked ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${devBlocked ? 'bg-red-400' : 'bg-emerald-400'}`} />
+                  Registered PC: {devBlocked ? 'Blocked' : 'Passed'}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-semibold text-indigo-200">
+                  <span className="h-1.5 w-1.5 rounded-full bg-indigo-300" />
+                  Sign-in Ready
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="flex items-center gap-1 text-slate-400 mb-1 text-[10px]">
                   <Wifi className="h-3 w-3" /> Simulated Network
@@ -216,6 +237,20 @@ export function LoginPage() {
                   ))}
                 </select>
               </div>
+              </div>
+              {!preCheckOk && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSimulatedIp('10.24.0.15');
+                    setDeviceId('DEV-GGN-01');
+                    setError(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-white/20 transition"
+                >
+                  <RotateCcw className="h-3 w-3" /> Reset to Office LAN & DEV-GGN-01
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -369,9 +404,17 @@ export function LoginPage() {
           </div>
         </div>
 
-        <p className="shrink-0 text-center text-[11px] text-slate-400 dark:text-slate-500">
-          Authorized TAWG staff only • Managed workstation access
-        </p>
+        <div className="shrink-0 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-center text-[11px] text-slate-400 dark:text-slate-500">
+          <button
+            type="button"
+            onClick={() => setStudentPortalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50/70 px-3 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25 transition"
+          >
+            <GraduationCap className="h-3.5 w-3.5" />
+            I&apos;m a student — Compare UGC-DEB Programs
+          </button>
+          <span>Authorized TAWG staff only • Managed workstation access</span>
+        </div>
       </div>
     </div>
   );

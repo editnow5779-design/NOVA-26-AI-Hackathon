@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Phone,
   MessageCircle,
@@ -31,7 +31,7 @@ const TABS = [
   { id: 'walk_in', label: 'Walk-in', icon: Building2, color: 'text-amber-600 dark:text-amber-400' },
 ];
 
-export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModal }) {
+export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModal, prefillAction, onPrefillConsumed }) {
   const { pushToast, triggerRefresh } = useSecurity();
   const [channel, setChannel] = useState('whatsapp');
   const [body, setBody] = useState('');
@@ -44,10 +44,36 @@ export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModa
   const [copilotLoading, setCopilotLoading] = useState(false);
   const [walkInOpen, setWalkInOpen] = useState(false);
 
+  useEffect(() => {
+    if (!prefillAction || !student) return;
+    if (prefillAction.channel) setChannel(prefillAction.channel);
+    if (prefillAction.actionType === 'wa_emi') {
+      const tpl = WA_TEMPLATES.find((t) => t.code === 'WA_FEE_EMI');
+      if (tpl) {
+        setBody(tpl.build(student));
+        setTemplateCode(tpl.code);
+      }
+    } else if (prefillAction.actionType === 'deb_id_guide') {
+      const tpl = WA_TEMPLATES.find((t) => t.code === 'WA_DEBID_GUIDE');
+      if (tpl) {
+        setBody(tpl.build(student));
+        setTemplateCode(tpl.code);
+      }
+    } else if (prefillAction.actionType === 'wa_brochure') {
+      const tpl = WA_TEMPLATES.find((t) => t.code === 'WA_UGC_BROCHURE');
+      if (tpl) {
+        setBody(tpl.build(student));
+        setTemplateCode(tpl.code);
+      }
+    }
+    onPrefillConsumed?.();
+  }, [prefillAction, student, onPrefillConsumed]);
+
   if (!student) return null;
 
   const isMinorPending = Boolean(student.is_minor && student.parental_consent_status !== 'verified');
-  const isOutboundLocked = isMinorPending && channel !== 'walk_in';
+  const isConsentWithdrawn = student.dpdp_consent_given === false;
+  const isOutboundLocked = (isMinorPending || isConsentWithdrawn) && channel !== 'walk_in';
 
   const dispatch = async (payload) => {
     setSending(true);
@@ -137,7 +163,7 @@ export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModa
   return (
     <div className="bg-[#F1F5F9] px-2.5 sm:px-5 pb-3 sm:pb-4 pt-1.5 sm:pt-2 dark:bg-[#0B0F19]">
       <div className="rounded-2xl border border-slate-200/90 bg-white shadow-card overflow-hidden dark:border-slate-800 dark:bg-[#182132]">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-2.5 sm:px-3 dark:border-slate-800">
+        <div className="flex items-center border-b border-slate-100 px-2 dark:border-slate-800">
           <div className="flex items-center gap-0.5 overflow-x-auto whitespace-nowrap no-scrollbar min-w-0 flex-1">
             {TABS.map((t) => {
               const Icon = t.icon;
@@ -149,35 +175,30 @@ export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModa
                     setChannel(t.id);
                     if (t.id === 'walk_in') setWalkInOpen(true);
                   }}
-                  className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-2.5 text-[11px] font-medium transition whitespace-nowrap ${
+                  className={`shrink-0 inline-flex items-center gap-1 px-2 py-2.5 text-[11px] font-medium transition whitespace-nowrap ${
                     active
-                      ? 'text-slate-950 font-semibold dark:text-white'
-                      : 'text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      ? 'text-slate-950 font-semibold dark:text-white border-b-2 border-indigo-600 dark:border-indigo-400'
+                      : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 border-b-2 border-transparent'
                   }`}
                 >
-                  <Icon className={`h-3.5 w-3.5 ${active ? t.color : ''}`} strokeWidth={1.75} />
+                  <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? t.color : ''}`} strokeWidth={1.75} />
                   {t.label}
                 </button>
               );
             })}
           </div>
-
-          {channel !== 'call' && channel !== 'walk_in' && (
-            <button
-              type="button"
-              onClick={handleCopilot}
-              disabled={copilotLoading || isOutboundLocked}
-              title="AI Co-Pilot: Suggest Follow-up"
-              className="shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/15 transition disabled:text-slate-300 dark:disabled:text-slate-600 disabled:hover:bg-transparent disabled:cursor-not-allowed whitespace-nowrap"
-            >
-              {copilotLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
-              <span className="hidden sm:inline">Suggest Follow-up</span>
-              <span className="sm:hidden">AI Draft</span>
-            </button>
-          )}
         </div>
 
-        {isMinorPending && (
+        {isConsentWithdrawn && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-3.5 py-2 text-[11px] text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+            <div className="flex items-center gap-1.5 font-medium">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
+              <span>Outbound communication halted under DPDP Sec. 6(4) — Consent withdrawn by student</span>
+            </div>
+          </div>
+        )}
+
+        {!isConsentWithdrawn && isMinorPending && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3.5 py-2 text-[11px] text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
             <div className="flex items-center gap-1.5 font-medium">
               <Lock className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -307,14 +328,26 @@ export function OmnichannelComposer({ student, onEventCreated, onOpenConsentModa
                   }
                   className="flex-1 resize-none bg-transparent text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed py-1 px-0.5"
                 />
-                <button
-                  type="submit"
-                  disabled={isOutboundLocked || sending || (channel !== 'video' && !body.trim())}
-                  className="inline-flex min-h-[44px] sm:min-h-[36px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:cursor-not-allowed transition"
-                >
-                  {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : isOutboundLocked ? <Lock className="h-3 w-3" /> : <Send className="h-3 w-3" />}
-                  <span>{isOutboundLocked ? 'Locked' : channel === 'video' ? 'Create' : 'Send'}</span>
-                </button>
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCopilot}
+                    disabled={copilotLoading || isOutboundLocked}
+                    title="AI Co-Pilot: Suggest Follow-up"
+                    className="inline-flex items-center gap-1 rounded-md border border-indigo-200/80 bg-indigo-50/70 px-2 py-1 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25 transition disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    {copilotLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                    <span>AI Draft</span>
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isOutboundLocked || sending || (channel !== 'video' && !body.trim())}
+                    className="inline-flex w-full min-h-[40px] sm:min-h-[34px] min-w-[74px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:cursor-not-allowed transition"
+                  >
+                    {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : isOutboundLocked ? <Lock className="h-3 w-3" /> : <Send className="h-3 w-3" />}
+                    <span>{isOutboundLocked ? 'Locked' : channel === 'video' ? 'Create' : 'Send'}</span>
+                  </button>
+                </div>
               </div>
             </form>
           )}

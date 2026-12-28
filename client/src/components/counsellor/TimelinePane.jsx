@@ -14,6 +14,7 @@ function formatDayLabel(iso) {
 
 export function TimelinePane({
   student,
+  insights,
   timeline,
   channelFilter,
   onChannelFilterChange,
@@ -64,6 +65,11 @@ export function TimelinePane({
                 <span className={`h-1.5 w-1.5 rounded-full ${stage?.dot || 'bg-slate-400'}`} />
                 {stage?.short}
               </span>
+              {insights && (
+                <span className="hidden md:inline-flex items-center gap-1 rounded-full border border-indigo-200/80 bg-indigo-50 px-2 py-0.5 font-mono text-[9.5px] font-bold text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300 tabular-nums">
+                  {insights.score}% • {insights.tier}
+                </span>
+              )}
             </div>
           </div>
 

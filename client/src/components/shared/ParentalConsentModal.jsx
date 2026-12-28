@@ -8,7 +8,8 @@ export function ParentalConsentModal({ student, onClose, onVerified }) {
   const [guardianName, setGuardianName] = useState('');
   const [guardianRelation, setGuardianRelation] = useState('Father');
   const [guardianPhone, setGuardianPhone] = useState('');
-  const [consentMethod, setConsentMethod] = useState('OTP + DigiLocker Mock');
+  const [consentMethod, setConsentMethod] = useState('OTP + DigiLocker Rule 10');
+  const [attested, setAttested] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   if (!student) return null;
@@ -59,7 +60,7 @@ export function ParentalConsentModal({ student, onClose, onVerified }) {
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Method</label>
               <select value={consentMethod} onChange={(e) => setConsentMethod(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#111827] dark:text-slate-100">
-                <option>OTP + DigiLocker Mock</option><option>Signed Consent PDF</option><option>Video KYC Call</option>
+                <option>OTP + DigiLocker Rule 10</option><option>Signed Consent PDF</option><option>Video KYC Call</option>
               </select>
             </div>
           </div>
@@ -67,9 +68,15 @@ export function ParentalConsentModal({ student, onClose, onVerified }) {
             <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Guardian Mobile (+91)</label>
             <input type="tel" required value={guardianPhone} onChange={(e) => setGuardianPhone(e.target.value)} placeholder="9830100112" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-mono dark:border-slate-700 dark:bg-[#111827] dark:text-slate-100" />
           </div>
+          <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 cursor-pointer dark:border-slate-700 dark:bg-[#111827]">
+            <input type="checkbox" checked={attested} onChange={(e) => setAttested(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 rounded text-indigo-600" />
+            <span className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
+              I confirm guardian identity & age attestation verified under <strong>DPDP Rules Rule 10</strong> (zero raw phone stored in browser).
+            </span>
+          </label>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">Cancel</button>
-            <button type="submit" disabled={submitting} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+            <button type="submit" disabled={submitting || !attested} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
               <ShieldCheck className="h-3.5 w-3.5" /> {submitting ? 'Verifying...' : 'Verify & unlock'}
             </button>
           </div>

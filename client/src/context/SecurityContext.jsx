@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { apiRequest, configureApi } from '../lib/api.js';
 import { ROLE_META } from '../lib/constants.js';
+import { clearSyncState } from '../lib/sessionSync.js';
 
 const SecurityContext = createContext(null);
 const SESSION_KEY = 'educrm_session';
@@ -33,6 +34,8 @@ export function SecurityProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const [simulatorBarOpen, setSimulatorBarOpen] = useState(false);
   const [studentDrawerOpen, setStudentDrawerOpen] = useState(false);
+  const [studentPortalOpen, setStudentPortalOpen] = useState(false);
+  const [demoTourOpen, setDemoTourOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [pendingStudentId, setPendingStudentId] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -84,27 +87,43 @@ export function SecurityProvider({ children }) {
     setRefreshTick((t) => t + 1);
   }, []);
 
-  useEffect(() => {
+  const apiConfiguredRef = useRef(false);
+  const getHeadersCallback = useCallback(() => {
+    const headers = {
+      'x-simulated-ip': stateRef.current.simulatedIp,
+      'x-device-id': stateRef.current.deviceId,
+      'x-user-role': stateRef.current.role,
+      'x-user-id': stateRef.current.userId,
+    };
+    if (stateRef.current.token) {
+      headers.Authorization = `Bearer ${stateRef.current.token}`;
+    }
+    return headers;
+  }, []);
+
+  // Configure API synchronously BEFORE child views mount (prevents spurious 403 race on DPO reload!)
+  if (!apiConfiguredRef.current) {
     configureApi({
-      getHeaders: () => {
-        const headers = {
-          'x-simulated-ip': stateRef.current.simulatedIp,
-          'x-device-id': stateRef.current.deviceId,
-          'x-user-role': stateRef.current.role,
-          'x-user-id': stateRef.current.userId,
-        };
-        if (stateRef.current.token) {
-          headers.Authorization = `Bearer ${stateRef.current.token}`;
-        }
-        return headers;
-      },
+      getHeaders: getHeadersCallback,
       onLockout: (payload) => {
         if (stateRef.current.token) {
           setLockout(payload);
         }
       },
     });
-  }, []);
+    apiConfiguredRef.current = true;
+  }
+
+  useEffect(() => {
+    configureApi({
+      getHeaders: getHeadersCallback,
+      onLockout: (payload) => {
+        if (stateRef.current.token) {
+          setLockout(payload);
+        }
+      },
+    });
+  }, [getHeadersCallback]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -290,6 +309,17 @@ export function SecurityProvider({ children }) {
     setActiveViewState('counsellor');
   }, []);
 
+  const resetDemoSync = useCallback(() => {
+    clearSyncState();
+    triggerRefresh();
+    pushToast({
+      type: 'info',
+      title: 'Session sync cache cleared',
+      message: 'Reloading clean state directly from backend.',
+      duration: 2800,
+    });
+  }, [triggerRefresh, pushToast]);
+
   return (
     <SecurityContext.Provider
       value={{
@@ -320,6 +350,11 @@ export function SecurityProvider({ children }) {
         setSimulatorBarOpen,
         studentDrawerOpen,
         setStudentDrawerOpen,
+        studentPortalOpen,
+        setStudentPortalOpen,
+        demoTourOpen,
+        setDemoTourOpen,
+        resetDemoSync,
         commandPaletteOpen,
         setCommandPaletteOpen,
         pendingStudentId,

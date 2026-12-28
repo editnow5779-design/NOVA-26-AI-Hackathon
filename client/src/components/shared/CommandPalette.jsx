@@ -11,6 +11,8 @@ import {
   RotateCcw,
   CornerDownLeft,
   Lock,
+  GraduationCap,
+  Compass,
 } from 'lucide-react';
 import { useSecurity } from '../../context/SecurityContext.jsx';
 import { apiRequest } from '../../lib/api.js';
@@ -23,6 +25,8 @@ export function CommandPalette() {
     allowedViews,
     role,
     setStudentDrawerOpen,
+    setStudentPortalOpen,
+    setDemoTourOpen,
     attemptBlockedExport,
     simulatedIp,
     setSimulatedIp,
@@ -63,6 +67,8 @@ export function CommandPalette() {
     const actions = [
       ...allViewActions.filter((a) => allowedViews.includes(a.view)),
       { id: 'act-simulator', group: 'Quick Actions', label: 'Open Student Simulator', hint: 'Enquiry / inbound WA', icon: Smartphone, run: () => setStudentDrawerOpen(true) },
+      { id: 'act-portal', group: 'Quick Actions', label: 'Open Public Student Portal', hint: 'Compare 6 universities', icon: GraduationCap, run: () => setStudentPortalOpen(true) },
+      { id: 'act-tour', group: 'Quick Actions', label: 'Start Interactive Demo Tour', hint: '7-step guided walkthrough', icon: Compass, run: () => setDemoTourOpen(true) },
       { id: 'act-export', group: 'Security Tests', label: 'Export Leads (Test 403)', hint: 'BLOCKED_EXPORT modal', icon: Download, run: () => attemptBlockedExport() },
       simulatedIp !== '49.36.82.11'
         ? { id: 'act-wifi-block', group: 'Security Tests', label: 'Toggle Home Wi-Fi Lockout', hint: '49.36.82.11 (403)', icon: WifiOff, run: () => setSimulatedIp('49.36.82.11') }
@@ -94,7 +100,7 @@ export function CommandPalette() {
     return combined.filter(
       (i) => i.label.toLowerCase().includes(q) || i.hint.toLowerCase().includes(q) || i.group.toLowerCase().includes(q)
     );
-  }, [query, students, simulatedIp, allowedViews, role, setActiveView, setStudentDrawerOpen, attemptBlockedExport, setSimulatedIp, setDeviceId, jumpToStudent]);
+  }, [query, students, simulatedIp, allowedViews, role, setActiveView, setStudentDrawerOpen, setStudentPortalOpen, setDemoTourOpen, attemptBlockedExport, setSimulatedIp, setDeviceId, jumpToStudent]);
 
   useEffect(() => { setActiveIndex(0); }, [query]);
 

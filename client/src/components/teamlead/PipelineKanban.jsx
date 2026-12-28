@@ -183,7 +183,7 @@ export function PipelineKanban({ columns, onMoveStage }) {
                               type="button"
                               disabled={stageIdx === 0}
                               onClick={() => onMoveStage(stu.id, STAGES[stageIdx - 1].id, 0)}
-                              title={`Move to top of ${STAGES[stageIdx - 1]?.short || ''}`}
+                              title={stageIdx > 0 ? `Move to top of ${STAGES[stageIdx - 1].short}` : 'Already in first stage'}
                               className="rounded p-1 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-700 dark:hover:text-white disabled:opacity-25"
                             >
                               <ArrowLeft className="h-3 w-3" />
@@ -192,7 +192,7 @@ export function PipelineKanban({ columns, onMoveStage }) {
                               type="button"
                               disabled={stageIdx === STAGES.length - 1}
                               onClick={() => onMoveStage(stu.id, STAGES[stageIdx + 1].id, 0)}
-                              title={`Move to top of ${STAGES[stageIdx + 1]?.short || ''}`}
+                              title={stageIdx < STAGES.length - 1 ? `Move to top of ${STAGES[stageIdx + 1].short}` : 'Already in final stage'}
                               className="rounded p-1 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300 disabled:opacity-25"
                             >
                               <ArrowRight className="h-3 w-3" />

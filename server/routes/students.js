@@ -74,13 +74,20 @@ async function enforceLeadOwnership(req, res, student) {
  * Never includes phone_encrypted, email_encrypted, phone_blind_hash, email_blind_hash, or guardian_phone_encrypted.
  */
 export function serializeStudent(row, { includeExtras = false } = {}) {
-  const checklist = (() => {
+  const rawChecklist = (() => {
     try {
       return JSON.parse(row.doc_checklist_json || '{}');
     } catch {
       return {};
     }
   })();
+
+  const { _consent_prefs, _consent_meta, ...checklist } = rawChecklist;
+  const consentPreferences = {
+    counselling: _consent_prefs?.counselling !== false,
+    fee_emi: _consent_prefs?.fee_emi !== false,
+    program_updates: _consent_prefs?.program_updates !== false,
+  };
 
   const base = {
     id: row.id,
@@ -93,6 +100,10 @@ export function serializeStudent(row, { includeExtras = false } = {}) {
     dpdp_consent_given: Number(row.dpdp_consent_given) === 1,
     dpdp_consent_at: row.dpdp_consent_at,
     dpdp_consent_source: row.dpdp_consent_source,
+    consent_preferences: consentPreferences,
+    consent_withdrawn_at: _consent_meta?.withdrawn_at || null,
+    consent_withdrawn_reason: _consent_meta?.reason || null,
+    erasure_requested: Boolean(_consent_meta?.erasure_requested),
     parental_consent_status: row.parental_consent_status,
     guardian_name: row.guardian_name || null,
     guardian_relation: row.guardian_relation || null,
@@ -393,6 +404,9 @@ router.patch('/:id/checklist', accessGate, async (req, res) => {
     try { return JSON.parse(student.doc_checklist_json || '{}'); } catch { return {}; }
   })();
   const nextChecklist = doc_checklist ? { ...currentChecklist, ...doc_checklist } : currentChecklist;
+  // Preserve internal unbundled DPDP metadata keys
+  if (currentChecklist._consent_prefs) nextChecklist._consent_prefs = currentChecklist._consent_prefs;
+  if (currentChecklist._consent_meta) nextChecklist._consent_meta = currentChecklist._consent_meta;
   const nextUgc = ugc_deb_verified !== undefined ? (ugc_deb_verified ? 1 : 0) : student.ugc_deb_verified;
   const nextDebId = deb_id_number !== undefined ? String(deb_id_number).trim().slice(0, 24) : student.deb_id_number;
   const nowIso = new Date().toISOString();
@@ -490,6 +504,154 @@ router.post('/:id/parental-consent', accessGate, async (req, res) => {
       guardian_phone_masked: maskedGuardianPhone,
       minor_age: student.age,
     },
+  });
+
+  const updated = queryOne(
+    `SELECT s.*, u.name AS counsellor_name
+     FROM students s LEFT JOIN users u ON u.id = s.assigned_counsellor_id
+     WHERE s.id = ?`,
+    [student.id]
+  );
+
+  res.json({ ok: true, student: serializeStudent(updated) });
+});
+
+// Unbundled DPDP Consent Preferences (Purpose-Specific Opt-In Toggles)
+router.patch('/:id/consent-preferences', accessGate, async (req, res) => {
+  const { id } = req.params;
+  const { counselling, fee_emi, program_updates } = req.body || {};
+
+  const student = queryOne('SELECT * FROM students WHERE id = ? OR contact_token = ?', [id, id]);
+  if (!student) {
+    return res.status(404).json({ error: 'Student not found.' });
+  }
+  if (!(await enforceLeadOwnership(req, res, student))) return;
+
+  const raw = (() => {
+    try { return JSON.parse(student.doc_checklist_json || '{}'); } catch { return {}; }
+  })();
+
+  const prev = raw._consent_prefs || { counselling: true, fee_emi: true, program_updates: true };
+  const nextPrefs = {
+    counselling: counselling !== undefined ? Boolean(counselling) : prev.counselling,
+    fee_emi: fee_emi !== undefined ? Boolean(fee_emi) : prev.fee_emi,
+    program_updates: program_updates !== undefined ? Boolean(program_updates) : prev.program_updates,
+  };
+  raw._consent_prefs = nextPrefs;
+
+  const nowIso = new Date().toISOString();
+  run('UPDATE students SET doc_checklist_json = ?, updated_at = ? WHERE id = ?', [
+    JSON.stringify(raw),
+    nowIso,
+    student.id,
+  ]);
+
+  await appendAuditLog({
+    actorId: req.auth.userId,
+    actorRole: req.auth.role,
+    deviceId: req.auth.deviceId,
+    ipAddress: req.auth.ip,
+    action: 'CONSENT_PREFS_UPDATED',
+    entityType: 'student',
+    entityId: student.contact_token,
+    severity: 'info',
+    metadata: nextPrefs,
+  });
+
+  const updated = queryOne(
+    `SELECT s.*, u.name AS counsellor_name
+     FROM students s LEFT JOIN users u ON u.id = s.assigned_counsellor_id
+     WHERE s.id = ?`,
+    [student.id]
+  );
+
+  res.json({ ok: true, student: serializeStudent(updated) });
+});
+
+// DPDP Act Sec 6(4) Consent Withdrawal & Right to Erasure Request
+router.post('/:id/withdraw-consent', accessGate, async (req, res) => {
+  const { id } = req.params;
+  const { reason = 'Student Request', request_erasure = false } = req.body || {};
+
+  const student = queryOne('SELECT * FROM students WHERE id = ? OR contact_token = ?', [id, id]);
+  if (!student) {
+    return res.status(404).json({ error: 'Student not found.' });
+  }
+  if (!(await enforceLeadOwnership(req, res, student))) return;
+
+  const raw = (() => {
+    try { return JSON.parse(student.doc_checklist_json || '{}'); } catch { return {}; }
+  })();
+  const nowIso = new Date().toISOString();
+  raw._consent_prefs = { counselling: false, fee_emi: false, program_updates: false };
+  raw._consent_meta = {
+    withdrawn_at: nowIso,
+    reason: String(reason).slice(0, 120),
+    erasure_requested: Boolean(request_erasure),
+  };
+
+  run(
+    'UPDATE students SET dpdp_consent_given = 0, doc_checklist_json = ?, updated_at = ? WHERE id = ?',
+    [JSON.stringify(raw), nowIso, student.id]
+  );
+
+  await appendAuditLog({
+    actorId: req.auth.userId,
+    actorRole: req.auth.role,
+    deviceId: req.auth.deviceId,
+    ipAddress: req.auth.ip,
+    action: 'CONSENT_WITHDRAWN',
+    entityType: 'student',
+    entityId: student.contact_token,
+    severity: 'warning',
+    metadata: {
+      reason: raw._consent_meta.reason,
+      erasure_requested: Boolean(request_erasure),
+      outbound_locked: true,
+    },
+  });
+
+  const updated = queryOne(
+    `SELECT s.*, u.name AS counsellor_name
+     FROM students s LEFT JOIN users u ON u.id = s.assigned_counsellor_id
+     WHERE s.id = ?`,
+    [student.id]
+  );
+
+  res.json({ ok: true, student: serializeStudent(updated) });
+});
+
+// Restore DPDP Consent after fresh opt-in (for live demo recovery & re-consent workflows)
+router.post('/:id/restore-consent', accessGate, async (req, res) => {
+  const { id } = req.params;
+  const student = queryOne('SELECT * FROM students WHERE id = ? OR contact_token = ?', [id, id]);
+  if (!student) {
+    return res.status(404).json({ error: 'Student not found.' });
+  }
+  if (!(await enforceLeadOwnership(req, res, student))) return;
+
+  const raw = (() => {
+    try { return JSON.parse(student.doc_checklist_json || '{}'); } catch { return {}; }
+  })();
+  const nowIso = new Date().toISOString();
+  raw._consent_prefs = { counselling: true, fee_emi: true, program_updates: true };
+  delete raw._consent_meta;
+
+  run(
+    'UPDATE students SET dpdp_consent_given = 1, dpdp_consent_at = ?, doc_checklist_json = ?, updated_at = ? WHERE id = ?',
+    [nowIso, JSON.stringify(raw), nowIso, student.id]
+  );
+
+  await appendAuditLog({
+    actorId: req.auth.userId,
+    actorRole: req.auth.role,
+    deviceId: req.auth.deviceId,
+    ipAddress: req.auth.ip,
+    action: 'CONSENT_RESTORED',
+    entityType: 'student',
+    entityId: student.contact_token,
+    severity: 'info',
+    metadata: { source: 'Fresh Opt-in Confirmed' },
   });
 
   const updated = queryOne(

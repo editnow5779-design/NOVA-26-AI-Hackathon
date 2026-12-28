@@ -137,7 +137,7 @@ export async function apiRequest(path, options = {}) {
             guardian_name: body.guardian_name,
             guardian_relation: body.guardian_relation || 'Father',
             guardian_phone_masked: masked,
-            guardian_consent_method: body.consent_method || 'OTP + DigiLocker Mock',
+            guardian_consent_method: body.consent_method || 'OTP + DigiLocker Rule 10',
             guardian_verified_at: nowIso,
             updated_at: nowIso,
           });
@@ -145,10 +145,80 @@ export async function apiRequest(path, options = {}) {
         }
       }
 
+      const prefsMatch = pathname.match(/^\/api\/students\/([^/]+)\/consent-preferences$/);
+      if (method === 'PATCH' && prefsMatch) {
+        const stu = getCreatedStudent(decodeURIComponent(prefsMatch[1]));
+        if (stu) {
+          const current = stu.consent_preferences || { counselling: true, fee_emi: true, program_updates: true };
+          recordStudentPatch(stu.id, {
+            consent_preferences: { ...current, ...body },
+            updated_at: new Date().toISOString(),
+          });
+          return { ok: true, student: mergeStudentDetail(stu.id, null).student };
+        }
+      }
+
+      const withdrawMatch = pathname.match(/^\/api\/students\/([^/]+)\/withdraw-consent$/);
+      if (method === 'POST' && withdrawMatch) {
+        const stu = getCreatedStudent(decodeURIComponent(withdrawMatch[1]));
+        if (stu) {
+          const nowIso = new Date().toISOString();
+          recordStudentPatch(stu.id, {
+            dpdp_consent_given: false,
+            consent_preferences: { counselling: false, fee_emi: false, program_updates: false },
+            consent_withdrawn_at: nowIso,
+            consent_withdrawn_reason: body?.reason || 'Student Request',
+            erasure_requested: Boolean(body?.request_erasure),
+            updated_at: nowIso,
+          });
+          return { ok: true, student: mergeStudentDetail(stu.id, null).student };
+        }
+      }
+
+      const restoreMatch = pathname.match(/^\/api\/students\/([^/]+)\/restore-consent$/);
+      if (method === 'POST' && restoreMatch) {
+        const stu = getCreatedStudent(decodeURIComponent(restoreMatch[1]));
+        if (stu) {
+          const nowIso = new Date().toISOString();
+          recordStudentPatch(stu.id, {
+            dpdp_consent_given: true,
+            consent_preferences: { counselling: true, fee_emi: true, program_updates: true },
+            consent_withdrawn_at: null,
+            consent_withdrawn_reason: null,
+            erasure_requested: false,
+            updated_at: nowIso,
+          });
+          return { ok: true, student: mergeStudentDetail(stu.id, null).student };
+        }
+      }
+
+      if (method === 'POST' && pathname === '/api/gateway/insights') {
+        const stu = getCreatedStudent(body?.student_id);
+        if (stu) {
+          const isMinorLocked = stu.is_minor && stu.parental_consent_status !== 'verified';
+          return {
+            score: stu.dpdp_consent_given === false ? 0 : isMinorLocked ? 58 : 74,
+            tier: stu.dpdp_consent_given === false ? 'Consent Withdrawn' : isMinorLocked ? 'Compliance Hold' : 'Warm Lead',
+            factors: ['Fresh lead synced across serverless session', `${stu.course_interest} (${stu.language})`],
+            nextBestAction: isMinorLocked
+              ? { label: 'Verify Parental Consent', description: 'Capture DPDP Rule 10 verifiable guardian consent first.', actionType: 'verify_consent', channel: null }
+              : { label: 'Send WhatsApp Brochure', description: `Share curated ${stu.course_interest} brochure.`, actionType: 'wa_brochure', channel: 'whatsapp' },
+            summary: `Recent ${stu.course_interest} enquiry (${stu.language}). Ready for initial counselling.`,
+            piiFree: true,
+          };
+        }
+      }
+
       if (method === 'POST' && (pathname === '/api/gateway/outbound' || pathname === '/api/simulator/inbound')) {
         const stu = getCreatedStudent(body?.student_id || body?.contact_token);
         if (stu) {
           const isInbound = pathname === '/api/simulator/inbound';
+          if (!isInbound && stu.dpdp_consent_given === false && body?.channel !== 'walk_in') {
+            const err = new Error(`DPDP Consent Guard: ${stu.full_name} withdrew consent.`);
+            err.status = 403;
+            err.code = 'CONSENT_WITHDRAWN';
+            throw err;
+          }
           if (
             !isInbound &&
             stu.is_minor &&
@@ -240,6 +310,20 @@ export async function apiRequest(path, options = {}) {
       guardian_verified_at: data.student.guardian_verified_at,
       updated_at: data.student.updated_at,
     });
+  } else if (
+    (method === 'PATCH' && /^\/api\/students\/[^/]+\/consent-preferences$/.test(pathname)) ||
+    (method === 'POST' && /^\/api\/students\/[^/]+\/(withdraw|restore)-consent$/.test(pathname))
+  ) {
+    if (data?.student) {
+      recordStudentPatch(data.student.id, {
+        dpdp_consent_given: data.student.dpdp_consent_given,
+        consent_preferences: data.student.consent_preferences,
+        consent_withdrawn_at: data.student.consent_withdrawn_at,
+        consent_withdrawn_reason: data.student.consent_withdrawn_reason,
+        erasure_requested: data.student.erasure_requested,
+        updated_at: data.student.updated_at,
+      });
+    }
   }
 
   // Overlay session-confirmed state onto reads so Vercel cold containers never revert/flicker

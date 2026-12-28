@@ -35,7 +35,7 @@ router.get('/students', accessGate, (req, res) => {
   const isCounsellor = req.auth.role === 'counsellor';
   const rows = isCounsellor
     ? queryAll(
-        `SELECT id, contact_token, full_name, course_interest, language, age, is_minor, parental_consent_status, phone_masked, stage, last_contacted_at, created_at
+        `SELECT id, contact_token, full_name, course_interest, language, age, is_minor, parental_consent_status, phone_masked, stage, assigned_counsellor_id, last_contacted_at, created_at
          FROM students
          WHERE assigned_counsellor_id = ?
          ORDER BY COALESCE(last_contacted_at, created_at) DESC
@@ -43,7 +43,7 @@ router.get('/students', accessGate, (req, res) => {
         [req.auth.userId]
       )
     : queryAll(
-        `SELECT id, contact_token, full_name, course_interest, language, age, is_minor, parental_consent_status, phone_masked, stage, last_contacted_at, created_at
+        `SELECT id, contact_token, full_name, course_interest, language, age, is_minor, parental_consent_status, phone_masked, stage, assigned_counsellor_id, last_contacted_at, created_at
          FROM students
          ORDER BY COALESCE(last_contacted_at, created_at) DESC
          LIMIT 200`
@@ -60,6 +60,7 @@ router.get('/students', accessGate, (req, res) => {
       parental_consent_status: r.parental_consent_status,
       phone_masked: r.phone_masked,
       stage: r.stage,
+      assigned_counsellor_id: r.assigned_counsellor_id,
       last_activity_at: r.last_contacted_at || r.created_at,
     })),
   });

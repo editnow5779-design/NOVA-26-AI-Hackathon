@@ -33,6 +33,127 @@ export const COURSES = [
 
 export const SOURCES = ['Meta Ad', 'Website', 'Shiksha', 'Walk-in'];
 
+export const UNIVERSITY_CATALOG = [
+  {
+    id: 'manipal',
+    name: 'Manipal University Jaipur (Online)',
+    naac: 'A+',
+    level: ['PG', 'UG'],
+    courses: ['Online MBA', 'Online MCA', 'Online M.Com', 'Online BBA', 'Online BCA', 'Online B.Com'],
+    feePerSem: '₹22,500 – ₹43,750',
+    emiPerMonth: '₹3,750',
+    debReady: true,
+    highlight: 'Coursera included • Strong placement cell',
+  },
+  {
+    id: 'amity',
+    name: 'Amity University Online',
+    naac: 'A+',
+    level: ['PG', 'UG'],
+    courses: ['Online MBA', 'Online MCA', 'Online MA', 'Online BBA', 'Online BCA', 'Online B.Com', 'Online BA'],
+    feePerSem: '₹24,750 – ₹49,750',
+    emiPerMonth: '₹4,125',
+    debReady: true,
+    highlight: 'QS-ranked online MBA • Dual specialization',
+  },
+  {
+    id: 'jain',
+    name: 'JAIN Online University',
+    naac: 'A++',
+    level: ['PG', 'UG'],
+    courses: ['Online MBA', 'Online MCA', 'Online M.Com', 'Online BBA', 'Online B.Com'],
+    feePerSem: '₹21,000 – ₹42,000',
+    emiPerMonth: '₹3,500',
+    debReady: true,
+    highlight: '70+ electives • Weekend live masterclasses',
+  },
+  {
+    id: 'lpu',
+    name: 'LPU Online',
+    naac: 'A++',
+    level: ['PG', 'UG'],
+    courses: ['Online MBA', 'Online MCA', 'Online M.Com', 'Online MA', 'Online BBA', 'Online BCA', 'Online B.Com', 'Online BA'],
+    feePerSem: '₹17,500 – ₹38,000',
+    emiPerMonth: '₹2,916',
+    debReady: true,
+    highlight: 'High ROI fees • Industry capstone projects',
+  },
+  {
+    id: 'cu',
+    name: 'Chandigarh University Online',
+    naac: 'A+',
+    level: ['PG', 'UG'],
+    courses: ['Online MBA', 'Online MCA', 'Online MA', 'Online BBA', 'Online BCA', 'Online BA'],
+    feePerSem: '₹20,500 – ₹41,250',
+    emiPerMonth: '₹3,438',
+    debReady: true,
+    highlight: 'Harvard Business case packs • EMI support',
+  },
+  {
+    id: 'symbiosis',
+    name: 'Symbiosis SSODL',
+    naac: 'A++',
+    level: ['PG', 'UG'],
+    courses: ['Online MBA', 'Online BBA', 'Online B.Com'],
+    feePerSem: '₹35,000 – ₹62,500',
+    emiPerMonth: '₹5,200',
+    debReady: true,
+    highlight: 'Premier management brand • Alumni network',
+  },
+];
+
+export const DEMO_TOUR_STEPS = [
+  {
+    id: 'zero-pii',
+    title: '1. Zero Raw PII in Browser',
+    description: 'Every phone and email stays AES-256-GCM encrypted at rest. Browser payloads carry only masked strings (+91 ••••••4321) and opaque tok_stu_... tokens.',
+    ctaLabel: 'Open Counsellor Desk',
+    action: 'view_counsellor',
+  },
+  {
+    id: 'office-gate',
+    title: '2. Zero-Trust Network & Device Gate',
+    description: 'Switch to Home Wi-Fi (49.36.82.11) or Personal Laptop to trigger a real HTTP 403 ACCESS DENIED lockout — instantly audit-logged.',
+    ctaLabel: 'Simulate Home Wi-Fi (403)',
+    action: 'simulate_wifi_403',
+  },
+  {
+    id: 'export-dlp',
+    title: '3. Bulk Export & Print Redaction',
+    description: 'Click Export to verify HTTP 403 BLOCKED_EXPORT fires even for Manager/DPO. Pressing Ctrl+P redacts student data and logs BLOCKED_PRINT.',
+    ctaLabel: 'Test Export Block (403)',
+    action: 'test_export_403',
+  },
+  {
+    id: 'minor-dpdp',
+    title: '4. DPDP Sec. 9 & Unbundled Consent',
+    description: 'Inspect unbundled purpose toggles, EN/HI Sec. 5 notice preview, Rule 10 verifiable parental consent, and 1-click consent withdrawal / erasure.',
+    ctaLabel: 'Open Student Simulator',
+    action: 'open_simulator',
+  },
+  {
+    id: 'student-portal',
+    title: '5. Public Student Program Portal',
+    description: 'Compare 6 UGC-DEB entitled Indian online universities and submit an encrypted callback request that auto-allocates straight to #1 in the queue.',
+    ctaLabel: 'Open Student Portal',
+    action: 'open_portal',
+  },
+  {
+    id: 'ai-copilot',
+    title: '6. AI Co-Pilot & 7-Channel Gateway',
+    description: 'Check the right inspector for Zero-PII Intent Score (0–100), Thread Summary, and Next-Best Action — plus EN/HI follow-up drafting across all 7 channels.',
+    ctaLabel: 'Open Command Palette (⌘K)',
+    action: 'open_cmd',
+  },
+  {
+    id: 'tamper-chain',
+    title: '7. SHA-256 Audit Chain & ₹160/seat Economics',
+    description: 'Sign in as Manager / DPO (meera@educrm.in) to run "Demo: Simulate DB Tamper" (score drops 100% → 50%) and adjust the ₹160/seat calculator.',
+    ctaLabel: 'Open Manager / DPO',
+    action: 'view_dpo',
+  },
+];
+
 export const WA_TEMPLATES = [
   {
     code: 'WA_UGC_BROCHURE',

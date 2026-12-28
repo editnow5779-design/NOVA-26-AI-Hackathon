@@ -81,6 +81,30 @@ export async function dispatchOutbound({
     throw err;
   }
 
+  // DPDP Consent Withdrawal Guard (Right to Withdraw / Erasure)
+  if (Number(student.dpdp_consent_given) === 0 && MINOR_RESTRICTED_CHANNELS.has(channel)) {
+    await appendAuditLog({
+      actorId: auth.userId,
+      actorRole: auth.role,
+      deviceId: auth.deviceId,
+      ipAddress: auth.ip,
+      action: 'CONSENT_WITHDRAWN_BLOCKED',
+      entityType: 'student',
+      entityId: student.contact_token,
+      severity: 'warning',
+      metadata: {
+        channel,
+        reason: 'DPDP Act Sec 6(4): Student has withdrawn consent; outbound communication is halted.',
+      },
+    });
+    const err = new Error(
+      `DPDP Consent Guard: ${student.full_name} withdrew consent. Outreach via ${channel.toUpperCase()} is locked.`
+    );
+    err.status = 403;
+    err.code = 'CONSENT_WITHDRAWN';
+    throw err;
+  }
+
   // DPDP Under-18 Minor Protection Guard
   if (
     Number(student.is_minor) === 1 &&

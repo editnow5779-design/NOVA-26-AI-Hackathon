@@ -261,7 +261,65 @@ async function runTests() {
   res = await fetch(`${BASE}/api/auth/logout`, { method: 'POST', headers: OFFICE_HEADERS });
   assert(res.status === 200, 'POST /api/auth/logout logs session exit cleanly');
 
-  console.log('\n🎉 All EduCRM security invariants, RBAC, auth, tamper detection & omnichannel checks PASSED!\n');
+  // 17. EduCRM v2 — Zero-PII AI Co-Pilot Insights + RBAC
+  res = await fetch(`${BASE}/api/gateway/insights`, {
+    method: 'POST',
+    headers: OFFICE_HEADERS,
+    body: JSON.stringify({ student_id: 'stu_1001' }),
+  });
+  const insightData = await res.json();
+  assert(
+    res.status === 200 && typeof insightData.score === 'number' && insightData.piiFree === true && Boolean(insightData.nextBestAction?.label),
+    `POST /api/gateway/insights returns zero-PII score (${insightData.score}/100, ${insightData.tier})`
+  );
+  assertNoRawPii(insightData, 'POST /api/gateway/insights');
+
+  res = await fetch(`${BASE}/api/gateway/insights`, {
+    method: 'POST',
+    headers: OFFICE_HEADERS,
+    body: JSON.stringify({ student_id: 'stu_1008' }),
+  });
+  assert(res.status === 403, 'POST /api/gateway/insights enforces counsellor RBAC (403 LEAD_OWNERSHIP_DENIED)');
+
+  // 18. EduCRM v2 — Unbundled DPDP Consent Preferences + Withdrawal Guard + Restore
+  res = await fetch(`${BASE}/api/students/stu_1001/consent-preferences`, {
+    method: 'PATCH',
+    headers: OFFICE_HEADERS,
+    body: JSON.stringify({ fee_emi: false }),
+  });
+  const prefsData = await res.json();
+  assert(
+    res.status === 200 && prefsData.student?.consent_preferences?.fee_emi === false && prefsData.student?.consent_preferences?.counselling === true,
+    'PATCH /api/students/stu_1001/consent-preferences updates unbundled purpose toggle'
+  );
+
+  res = await fetch(`${BASE}/api/students/stu_1001/withdraw-consent`, {
+    method: 'POST',
+    headers: OFFICE_HEADERS,
+    body: JSON.stringify({ reason: 'Verification test withdrawal', request_erasure: true }),
+  });
+  const withdrawData = await res.json();
+  assert(
+    res.status === 200 && withdrawData.student?.dpdp_consent_given === false && withdrawData.student?.erasure_requested === true,
+    'POST /api/students/stu_1001/withdraw-consent locks consent & flags erasure'
+  );
+
+  res = await fetch(`${BASE}/api/gateway/outbound`, {
+    method: 'POST',
+    headers: OFFICE_HEADERS,
+    body: JSON.stringify({ student_id: 'stu_1001', channel: 'whatsapp', body: 'Should be blocked' }),
+  });
+  const blockedWithdraw = await res.json();
+  assert(res.status === 403 && blockedWithdraw.code === 'CONSENT_WITHDRAWN', 'Gateway blocks outbound after consent withdrawal (403 CONSENT_WITHDRAWN)');
+
+  res = await fetch(`${BASE}/api/students/stu_1001/restore-consent`, {
+    method: 'POST',
+    headers: OFFICE_HEADERS,
+  });
+  const restoreData = await res.json();
+  assert(res.status === 200 && restoreData.student?.dpdp_consent_given === true, 'POST /api/students/stu_1001/restore-consent unlocks fresh opt-in');
+
+  console.log('\n🎉 All EduCRM v2 security invariants, AI insights, DPDP consent, RBAC, auth & tamper checks PASSED!\n');
 }
 
 runTests().catch((err) => {
